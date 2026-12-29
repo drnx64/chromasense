@@ -26,7 +26,12 @@ const settingsView = createSettingsView(byId('settings-dialog'), {
   onSave: applyConfig,
 });
 const timer = createTimer({ onTick: showTime, onExpire: () => submitAnswer('timeout') });
-const keypad = createKeypadView(byId('keypad'), submitAnswer);
+const keypad = createKeypadView(byId('keypad'), {
+  onAnswer: submitAnswer,
+  canType: () => Boolean(current?.isReady) && activeScreen === 'test',
+  getElapsed: () => timer.elapsed(),
+  getLength: () => ({ single: 1, double: 2 })[config.numberMode] ?? null,
+});
 
 function showTime(elapsedMs, limitMs) {
   byId('elapsed-label').textContent = `${(elapsedMs / 1000).toFixed(1)} s`;
@@ -75,7 +80,8 @@ function showProgress() {
 
 function startTrial() {
   const axis = pickAxis(stats);
-  const digit = pickDigit(current?.digit ?? null);
+  const digit = pickDigit(current?.digit ?? null, config.numberMode);
+  keypad.reset();
   const { difficulty } = stats.get(axis.id);
   current = { axis, digit };
   showProgress();
@@ -94,9 +100,9 @@ function startClock(trial) {
   timer.start(config.countdownSec * 1000);
 }
 
-function createTrial(answer) {
+function createTrial(answer, typedAtMs) {
   const { axis, digit } = current;
-  const reactionMs = Math.max(80, Math.round(timer.elapsed()));
+  const reactionMs = Math.max(80, Math.round(typedAtMs ?? timer.elapsed()));
   return {
     trialNumber: trials.length + 1,
     axisId: axis.id,
@@ -112,13 +118,13 @@ function createTrial(answer) {
   };
 }
 
-function submitAnswer(answer) {
+function submitAnswer(answer, typedAtMs) {
   if (!current?.isReady || activeScreen !== 'test') return;
   current.isReady = false;
   current.isAnswered = true;
   timer.stop();
   keypad.flash(answer);
-  const trial = createTrial(answer);
+  const trial = createTrial(answer, typedAtMs);
   const entry = stats.get(trial.axisId);
   trials.push(trial);
   recordTrial(entry, trial);

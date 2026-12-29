@@ -1,6 +1,7 @@
 import { exportCsv, exportJson } from '../core/export.js';
 import { namePair } from '../core/color-names.js';
 import { burstDots, countUp } from './celebration.js';
+import { createTypeGuide } from './types-view.js';
 import { createButton, createElement, reveal } from './dom.js';
 
 const toSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
@@ -118,6 +119,7 @@ export function renderResults(container, { session, summary, onReplay }) {
   container.replaceChildren(
     createVerdict(summary), createPodium(summary.colors), createStatistics(summary),
     createActions(session, onReplay),
+    createTypeGuide(),
     createColorTable(summary.colors), createTrialTable(session.trials),
   );
   scrollTo(0, 0);

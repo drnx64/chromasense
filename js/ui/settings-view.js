@@ -21,6 +21,14 @@ const numberField = ([key, label, minimum, maximum, step], config) => `
     <input type="number" name="${key}" min="${minimum}" max="${maximum}" step="${step}" value="${Number(config[key])}" required>
   </label>`;
 
+const NUMBER_MODES = [['mixed', 'One and two digits'], ['single', 'One digit only'], ['double', 'Two digits only']];
+
+const modeField = (config) => `
+  <label class="field">Numbers on plates
+    <select name="numberMode">${NUMBER_MODES.map(([value, label]) =>
+      `<option value="${value}" ${config.numberMode === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
+  </label>`;
+
 const toggleField = ([key, label], config) => `
   <label class="field">${label}<input type="checkbox" name="${key}" ${config[key] ? 'checked' : ''}></label>`;
 
@@ -67,7 +75,7 @@ function readForm(form) {
   const toggles = TOGGLE_FIELDS.map(([key]) => [key, form.elements[key].checked]);
   const axes = [...form.querySelectorAll('.axis-card')].map(readAxis);
   if (!axes.some((axis) => axis.enabled)) axes[0].enabled = true;
-  return { ...Object.fromEntries([...numbers, ...toggles]), axes };
+  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value, axes };
 }
 
 const createCustomAxis = () => ({
@@ -82,6 +90,7 @@ export function createSettingsView(dialog, { getConfig, onSave }) {
     dialog.innerHTML = `
       <form method="dialog">
         <h2 id="settings-title">Test configuration</h2>
+        ${modeField(config)}
         ${NUMBER_FIELDS.map((field) => numberField(field, config)).join('')}
         ${TOGGLE_FIELDS.map((field) => toggleField(field, config)).join('')}
         <h3>Color pairs</h3>

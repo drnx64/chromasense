@@ -12,10 +12,13 @@ export function pickAxis(stats, random = Math.random) {
   return (entries.find((entry) => (remaining -= weightOf(entry)) <= 0) ?? entries.at(-1)).axis;
 }
 
-export function pickDigit(previousDigit) {
-  const digit = Math.floor(Math.random() * 9);
-  if (previousDigit === null) return Math.floor(Math.random() * 10);
-  return digit >= previousDigit ? digit + 1 : digit;
+export function pickDigit(previousNumber, mode = 'mixed', random = Math.random) {
+  const isDouble = mode === 'double' || (mode === 'mixed' && random() < 0.5);
+  const [lowest, count] = isDouble ? [10, 90] : [0, 10];
+  let number;
+  do number = lowest + Math.floor(random() * count);
+  while (number === previousNumber);
+  return number;
 }
 
 function reward(entry, isSlow) {

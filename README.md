@@ -8,6 +8,6 @@ Adaptive color plate game. Not a color-blindness diagnosis.
 
 Open http://localhost:8000, or open the single-file build directly.
 
-Keys: 0-9 answer, U unsure, N nothing.
+Keys: 0-9 type, Enter submit, Backspace clear, U unsure, N nothing.
 
 Made by @drnx64

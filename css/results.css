@@ -23,3 +23,17 @@
 table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 th, td { padding: var(--space-1); text-align: left; border-bottom: 1px solid var(--color-overlay); white-space: nowrap; }
 .verdict h2:focus { outline: none; }
+
+.cvd-guide { margin-top: var(--space-4); }
+.cvd-category { margin-top: var(--space-4); color: var(--color-muted); }
+.cvd-type { padding-block: var(--space-2); border-bottom: 1px solid var(--color-overlay); }
+.cvd-type h4, .cvd-type p { margin: 0 0 var(--space-1); max-width: 70ch; }
+.cvd-type summary { cursor: pointer; min-height: var(--space-4); color: var(--color-accent); }
+.cvd-type dt { color: var(--color-muted); font-size: 0.875rem; }
+.cvd-type dd { margin: 0 0 var(--space-1); }
+.subtypes, .swatches { padding: 0; list-style: none; }
+.subtypes li { margin-bottom: var(--space-1); }
+.subtypes strong { display: block; }
+.swatches { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.swatches li { display: flex; align-items: center; gap: var(--space-1); font-size: 0.875rem; }
+.swatches i { width: var(--touch-size); height: var(--touch-size); border-radius: 50%; }
