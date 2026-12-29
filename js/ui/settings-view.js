@@ -14,12 +14,12 @@ const numberField = ([key, label, minimum, maximum, step], config) => `
 
 const NUMBER_MODES = [['mixed', 'One and two digits'], ['single', 'One digit only'], ['double', 'Two digits only']];
 
-const TEST_MODES = [['quick', 'Quick (less reliable)'], ['full', 'Full (recommended)']];
+const PLATE_COUNTS = [[20, '20 (faster, misses mild cases)'], [32, '32 (recommended)'], [44, '44 (most careful)']];
 
 const testField = (config) => `
-  <label class="field">Test length
-    <select name="testMode">${TEST_MODES.map(([value, label]) =>
-      `<option value="${value}" ${config.testMode === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
+  <label class="field">Plates
+    <select name="plates">${PLATE_COUNTS.map(([value, label]) =>
+      `<option value="${value}" ${config.plates === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
   </label>`;
 
 const modeField = (config) => `
@@ -34,7 +34,7 @@ const toggleField = ([key, label], config) => `
 function readForm(form) {
   const numbers = NUMBER_FIELDS.map(([key]) => [key, Number(form.elements[key].value)]);
   const toggles = TOGGLE_FIELDS.map(([key]) => [key, form.elements[key].checked]);
-  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value, testMode: form.elements.testMode.value };
+  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value, plates: Number(form.elements.plates.value) };
 }
 
 export function createSettingsView(dialog, { getConfig, onSave }) {

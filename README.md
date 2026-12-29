@@ -11,3 +11,7 @@ Open http://localhost:8000, or open the single-file build directly.
 Keys: 0-9 type, Enter submit, Backspace clear, U unsure, N nothing.
 
 Made by @drnx64
+
+## Method
+
+Adaptive staircase along protan, deutan and tritan confusion lines with random dot brightness. Uses QUEST (Bayesian) threshold estimates; 32 plates by default. Not calibrated against any clinical test.

@@ -1,4 +1,4 @@
-import { FAMILIES, createSession, isTrackDone, nextStep, record } from './core/staircase.js';
+import { FAMILIES, createSession, nextStep, record } from './core/staircase.js';
 import { pickDigit } from './core/adaptive.js';
 import { summarize } from './core/analysis.js';
 import { generatePlate } from './core/generator.js';
@@ -52,9 +52,7 @@ function goHome() {
   timer.stop();
   clearTimeout(analyzingTimeout);
   current = null;
-  byId('test-length').textContent = config.testMode === 'quick'
-    ? 'Quick test: about 32 plates, less reliable. Change in Settings.'
-    : 'Full test: up to 92 plates, about 6 min.';
+  byId('test-length').textContent = `${config.plates} plates, about ${Math.ceil(config.plates / 15)} min. No sign-up.`;
   showScreen('home');
 }
 
@@ -69,7 +67,7 @@ function shuffleSamplePlate() {
 }
 
 function startTest() {
-  session = createSession(config.testMode);
+  session = createSession(config.plates);
   trials = [];
   current = null;
   showScreen('test');
@@ -77,9 +75,8 @@ function startTest() {
 }
 
 function showProgress() {
-  const done = session.tracks.reduce((sum, track) => sum + (isTrackDone(session, track) ? session.perFamily : track.seen), 0);
-  byId('trial-badge').textContent = `Plate ${trials.length + 1}`;
-  byId('trial-progress').value = done / (session.perFamily * session.tracks.length);
+  byId('trial-badge').textContent = `Plate ${trials.length + 1} of ${session.plates}`;
+  byId('trial-progress').value = trials.length / session.plates;
 }
 
 function startTrial() {

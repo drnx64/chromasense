@@ -1,67 +1,45 @@
+// QUEST: a Bayesian estimate of the faintest color difference each cone type can read.
 export const FAMILIES = ['protan', 'deutan', 'tritan'];
-export const MODES = {
-  quick: { perFamily: 10, reversals: Infinity },
-  full: { perFamily: 30, reversals: 8 },
-};
-const CONTROL_AT = [0, 16];
-const MINIMUM_LEVEL = 0.02;
-const COARSE_STEP = 0.6;
-const FINE_STEP = 1.35;
-const CEILING_LIMIT = 4;
+const UNREADABLE = 9;
+const GRID = [...Array.from({ length: 30 }, (_, index) => 0.03 * (1 / 0.03) ** (index / 29)), UNREADABLE];
 
-const createTrack = (family) => ({
-  family, level: 1, seen: 0, streak: 0, direction: 0, reversals: [], best: null, ceilingMisses: 0,
+// Most players have typical vision, so the starting belief leans that way.
+const PRIOR = GRID.map((level) => (level === UNREADABLE
+  ? 0.06
+  : 0.0875 * Math.exp(-(Math.log(level / 0.08) ** 2) / (2 * 0.45 ** 2)) + 0.008));
+
+// Chance of reading a digit; the margins cover lucky guesses and slips.
+const chance = (level, limit) => 0.01 + 0.95 / (1 + (limit / level) ** 4);
+
+export function threshold({ belief }) {
+  const half = belief.reduce((sum, value) => sum + value, 0) / 2;
+  let total = 0;
+  return GRID[belief.findIndex((value) => (total += value) >= half)];
+}
+
+export const createSession = (plates) => ({
+  plates,
+  count: 0,
+  tracks: FAMILIES.map((family) => ({ family, seen: 0, belief: [...PRIOR] })),
 });
-
-export const createSession = (mode) => ({
-  ...MODES[mode], count: 0, tracks: FAMILIES.map(createTrack), last: null,
-});
-
-export const isTrackDone = (session, track) => track.seen >= session.perFamily
-  || track.reversals.length >= session.reversals
-  || track.ceilingMisses >= CEILING_LIMIT;
 
 export function nextStep(session, random = Math.random) {
-  const open = session.tracks.filter((track) => !isTrackDone(session, track));
-  if (!open.length) return null;
-  if (CONTROL_AT.includes(session.count)) return { family: 'control', level: 1 };
-  const fewest = Math.min(...open.map((track) => track.seen));
-  const candidates = open.filter((track) => track.seen === fewest);
+  if (session.count >= session.plates) return null;
+  if (session.count === 0 || session.count === Math.floor(session.plates / 2)) return { family: 'control', level: 1 };
+  const fewest = Math.min(...session.tracks.map((track) => track.seen));
+  const candidates = session.tracks.filter((track) => track.seen === fewest);
   const track = candidates[Math.floor(random() * candidates.length)];
-  return { family: track.family, level: track.level };
+  return { family: track.family, level: Math.min(1, threshold(track) * 1.25) };
 }
 
-function move(track, direction) {
-  if (track.direction && track.direction !== direction) track.reversals.push(track.level);
-  track.direction = direction;
-}
-
-// Two correct in a row makes the digit fainter; one miss makes it stronger.
 export function record(session, step, isCorrect) {
   session.count += 1;
   const track = session.tracks.find((item) => item.family === step.family);
   if (!track) return;
   track.seen += 1;
-  if (!isCorrect) {
-    if (track.level === 1) track.ceilingMisses += 1;
-    track.streak = 0;
-    move(track, 1);
-    track.level = Math.min(1, track.level * FINE_STEP);
-    return;
-  }
-  track.best = Math.min(track.best ?? 1, track.level);
-  track.streak += 1;
-  const isCoarse = track.direction !== 1 && !track.reversals.length;
-  if (!isCoarse && track.streak < 2) return;
-  track.streak = 0;
-  move(track, -1);
-  track.level = Math.max(MINIMUM_LEVEL, track.level * (isCoarse ? COARSE_STEP : 1 / FINE_STEP));
+  track.belief = track.belief.map((value, index) => {
+    const read = chance(step.level, GRID[index]);
+    return value * (isCorrect ? read : 1 - read);
+  });
 }
 
-// Geometric mean of the turning points. null means the digit was never read.
-export function threshold(track) {
-  if (track.best === null) return null;
-  const points = track.reversals.length > 2 ? track.reversals.slice(1) : track.reversals;
-  if (!points.length) return track.best;
-  return Math.exp(points.reduce((sum, value) => sum + Math.log(value), 0) / points.length);
-}

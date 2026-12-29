@@ -1,7 +1,7 @@
 import { CVD_TYPES } from '../config/cvd-types.js';
 import { FAMILIES, threshold } from './staircase.js';
 
-const MINIMUM_SEEN = 8;
+const MINIMUM_SEEN = 6;
 const WEAK = 0.25;
 const MODERATE = 0.4;
 const STRONG = 0.6;
@@ -12,7 +12,7 @@ const STEMS = { protan: 'protan', deutan: 'deuteran', tritan: 'tritan' };
 const findType = (id) => CVD_TYPES.find((type) => type.id === id);
 
 function rate(track) {
-  const value = threshold(track) ?? 1;
+  const value = threshold(track);
   const isBlind = value >= BLIND;
   const grade = isBlind ? 'Not readable' : value >= STRONG ? 'Strong' : value >= MODERATE ? 'Moderate' : value >= WEAK ? 'Mild' : 'Typical';
   return { family: track.family, seen: track.seen, value, grade, isBlind, isRaised: value >= WEAK };
@@ -47,7 +47,7 @@ export function summarize(trials, session) {
   const scores = session.tracks.map(rate);
   const controls = trials.filter((trial) => trial.family === 'control');
   const isUnreliable = controls.some((trial) => !trial.correct);
-  const isShort = session.tracks.some((track) => track.seen < MINIMUM_SEEN && track.ceilingMisses < 4);
+  const isShort = session.tracks.some((track) => track.seen < MINIMUM_SEEN);
   const verdict = isUnreliable
     ? { title: 'No result: a check plate was missed', types: [] }
     : isShort ? { title: 'Not enough plates for a result', types: [] } : judge(scores);
@@ -55,7 +55,6 @@ export function summarize(trials, session) {
     ...verdict,
     scores,
     families: FAMILIES,
-    isQuick: session.perFamily === 10,
     total: trials.length,
     totalMs: trials.reduce((sum, trial) => sum + trial.reactionMs, 0),
     accuracy: Math.round((trials.filter((trial) => trial.correct).length / trials.length) * 100),

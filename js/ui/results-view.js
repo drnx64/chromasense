@@ -20,25 +20,19 @@ function createSwatches(pairs) {
 function createTypeResult(type) {
   const block = createElement('article', '', 'type-result');
   block.append(createElement('h3', type.subtype?.name ?? type.name), createElement('p', type.subtype?.description ?? type.description));
-  if (type.subtype) block.append(createElement('p', type.description, 'muted'));
   if (type.example_plate_pairs.length) {
     block.append(createElement('h4', 'Colors for this type'), createSwatches(type.example_plate_pairs));
-  }
-  if (type.common_confusions.length) {
-    block.append(createElement('h4', 'Often confused'), createElement('p', type.common_confusions.join(', ')));
   }
   return block;
 }
 
-function createVerdict({ title, types, isQuick }) {
+function createVerdict({ title, types }) {
   const verdict = createElement('div', '', 'verdict');
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  const disclaimer = createElement('p',
-    'This is a screening game, not a diagnosis. Screens show color differently and this test can be wrong. Please see an eye doctor for a proper color vision test.',
-    'warning');
-  verdict.append(createElement('p', isQuick ? 'Your result (quick test, less reliable)' : 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
+  const disclaimer = createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer');
+  verdict.append(createElement('p', 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
   return verdict;
 }
 
@@ -83,21 +77,28 @@ const createTrialTable = (trials) => createTable('Every answer',
   trials.map((trial) => [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
     trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs)]));
 
-function createActions(session, onReplay) {
+function createActions(session) {
   const actions = createElement('div', '', 'button-row');
   actions.append(
-    createButton('Retake test', onReplay, 'button button-primary'),
     createButton('Export JSON', () => exportJson(session)),
     createButton('Export CSV', () => exportCsv(session)),
   );
   return actions;
 }
 
+function createDetails(session, summary) {
+  const details = createElement('details', '', 'more');
+  const confusions = summary.types.filter((type) => type.common_confusions.length)
+    .map((type) => createElement('p', `${type.name} often confuses: ${type.common_confusions.join(', ')}`));
+  details.append(createElement('summary', 'Scores and answers'), ...confusions,
+    createScores(summary.scores), createStatistics(summary), createTrialTable(session.trials),
+    createActions(session));
+  return details;
+}
+
 export function renderResults(container, { session, summary, onReplay }) {
-  container.replaceChildren(
-    createVerdict(summary), createScores(summary.scores), createStatistics(summary),
-    createActions(session, onReplay), createTrialTable(session.trials),
-  );
+  const retake = createButton('Retake test', onReplay, 'button button-primary button-large retake');
+  container.replaceChildren(createVerdict(summary), retake, createDetails(session, summary));
   scrollTo(0, 0);
   burstDots(container.querySelector('.verdict'), ['#fb7185', '#34d399', '#fbbf24']);
   container.querySelector('#results-title').focus({ preventScroll: true });

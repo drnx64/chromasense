@@ -1,6 +1,6 @@
 import { DEFAULT_CONFIG } from '../config/defaults.js';
 
-const STORAGE_KEY = 'chromasense_config_v4';
+const STORAGE_KEY = 'chromasense_config_v5';
 
 export function loadConfig() {
   const config = structuredClone(DEFAULT_CONFIG);
