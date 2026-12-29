@@ -1,0 +1,20 @@
+@font-face { font-family: Outfit; src: url("../assets/fonts/outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --color-surface: #121214;
+  --color-raised: #1c1c20;
+  --color-overlay: #27272c;
+  --color-border: #70707c;
+  --color-text: #ededf0;
+  --color-muted: #b0b0b9;
+  --color-accent: #34d399;
+  --color-on-accent: #06261a;
+  --color-warning: #fbbf24;
+  --color-danger: #fb7185;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --radius: 8px;
+  --touch-size: 48px;
+  --font-family: Outfit, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

@@ -1,0 +1,32 @@
+.button { min-height: var(--touch-size); min-width: var(--touch-size); padding: var(--space-1) var(--space-2); background: var(--color-raised); border: 1px solid var(--color-border); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.button:hover { border-color: var(--color-accent); }
+.button-primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); font-weight: 600; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.answer-panel { width: 100%; max-width: 480px; margin-inline: auto; }
+.panel-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); margin-bottom: var(--space-1); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
+.keypad .button { min-width: 0; font-weight: 600; }
+.hint { display: none; margin: var(--space-1) 0 0; font-size: 0.875rem; }
+@media (hover: hover) { .hint { display: block; } }
+@media (max-height: 480px) {
+  :root { --touch-size: 40px; }
+  .hint, .app-footer { display: none; }
+}
+
+dialog { width: min(560px, 100% - 16px); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2); }
+dialog::backdrop { background: rgb(8 8 10 / 0.8); }
+.field { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-block: var(--space-1); }
+.field input[type="number"], .axis-card input[type="text"] { min-height: var(--touch-size); padding-inline: var(--space-1); background: var(--color-raised); border: 1px solid var(--color-border); border-radius: var(--radius); }
+.field input[type="number"] { width: 112px; }
+input[type="checkbox"] { width: var(--space-3); height: var(--space-3); flex: none; accent-color: var(--color-accent); }
+input[type="color"] { width: var(--touch-size); height: var(--touch-size); background: none; border: 0; padding: 0; }
+.axis-card { background: var(--color-raised); border-radius: var(--radius); padding: var(--space-1); margin-block: var(--space-1); }
+.axis-row { display: flex; align-items: center; gap: var(--space-1); }
+.axis-card input[type="text"] { flex: 1; min-width: 0; background: var(--color-surface); }
+.axis-card p { margin: var(--space-1) 0; font-size: 0.875rem; }
+
+.panel-heading .button { white-space: nowrap; }
+@media (max-width: 480px) {
+  .panel-heading h2 { font-size: 1rem; }
+  .hint { display: none; }
+}

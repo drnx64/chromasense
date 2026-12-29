@@ -1,0 +1,25 @@
+.app-header, .app-footer, main {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: var(--space-1) max(var(--space-2), env(safe-area-inset-right)) var(--space-1) max(var(--space-2), env(safe-area-inset-left));
+}
+.app-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-1); }
+.brand { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-size); padding: 0; background: none; border: 0; font-weight: 700; cursor: pointer; }
+.brand-dots { display: inline-flex; }
+.brand-dots i { width: 12px; height: 12px; margin-right: -4px; border-radius: 50%; background: #fb7185; }
+.brand-dots i:nth-child(2) { background: var(--color-accent); }
+.brand-dots i:nth-child(3) { background: var(--color-warning); }
+.trial-badge { margin: 0; font-weight: 600; font-size: 0.875rem; }
+.app-header progress { width: 100%; height: var(--space-1); accent-color: var(--color-accent); }
+main { flex: 1; display: flex; flex-direction: column; }
+.app-footer { text-align: center; color: var(--color-muted); font-size: 0.75rem; padding-bottom: max(var(--space-1), env(safe-area-inset-bottom)); }
+.notice { border: 1px solid var(--color-accent); border-radius: var(--radius); padding: var(--space-2); }
+.test-active { height: 100dvh; }
+.test-active main { min-height: 0; }
+
+@media (max-height: 640px) and (orientation: portrait) {
+  .test-active { height: auto; }
+}
+.test-active #open-settings { display: none; }
+.test-active .brand { min-height: var(--space-4); }

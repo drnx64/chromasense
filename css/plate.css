@@ -1,0 +1,12 @@
+.test { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.stage { flex: 1; min-height: 240px; display: flex; flex-direction: column; gap: var(--space-1); }
+.status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); }
+.pill { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); background: var(--color-raised); border-radius: var(--radius); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.plate-frame { flex: 1; min-height: 0; position: relative; }
+#plate-canvas { position: absolute; inset: 0; margin: auto; }
+
+@media (min-width: 640px) and (orientation: landscape) {
+  .test { flex-direction: row; align-items: stretch; gap: var(--space-3); }
+  .stage { min-height: 200px; }
+  .answer-panel { width: min(360px, 45%); align-self: center; }
+}
