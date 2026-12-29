@@ -34,4 +34,4 @@
   100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.3); }
 }
 @keyframes bloom { from { scale: 0; } }
-@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgb(52 211 153 / 0.18); } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgb(4 120 87 / 0.18); } }
