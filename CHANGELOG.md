@@ -2,6 +2,14 @@
 
 ---
 
+## [ v0.0.2d ]
+
+**⬩ refactor**
+
+- remove python build script and readme line
+
+---
+
 ## [ v0.0.1c ]
 
 **⬩ whats new**

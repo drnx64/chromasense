@@ -19,4 +19,3 @@ Adaptive staircase along protan, deutan and tritan confusion lines with random d
 ## Develop
 
     npm test          # simulated players
-    python build.py   # rebuild the single-file version
