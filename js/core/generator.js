@@ -1,4 +1,5 @@
 import { BACKGROUND, MAXIMUM_NOISE, digitColor } from './color.js';
+import { seeded } from './random.js';
 import { packCircle } from './packing.js';
 
 export const PLATE_SIZE = 444;
@@ -12,7 +13,7 @@ function createDigitMask(digit) {
   canvas.width = canvas.height = MASK_SIZE;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const fontScale = String(digit).length > 1 ? 0.62 : 0.82;
-  context.font = `700 ${Math.round(MASK_SIZE * fontScale)}px Outfit, system-ui, sans-serif`;
+  context.font = `700 ${Math.round(MASK_SIZE * fontScale)}px "Google Sans Rounded", system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(String(digit), MASK_SIZE / 2, MASK_SIZE / 2 + 4);
@@ -23,17 +24,18 @@ function createDigitMask(digit) {
 const toMask = (position) =>
   Math.floor(((position - (PLATE_SIZE / 2 - PLATE_RADIUS)) / (PLATE_RADIUS * 2)) * MASK_SIZE);
 
-const pickNoise = () => NOISE_LEVELS[Math.floor(Math.random() * NOISE_LEVELS.length)];
+const pickNoise = (random) => NOISE_LEVELS[Math.floor(random() * NOISE_LEVELS.length)];
 
 // Random brightness per dot hides the digit from anyone who cannot see its color.
-export function generatePlate({ digit, family, level, dotDensity }) {
+export function generatePlate({ digit, family, level, dotDensity, seed }) {
+  const random = seed === undefined ? Math.random : seeded(seed);
   const isControl = family === 'control';
   const foreground = isControl ? CONTROL_COLOR : digitColor(family, level);
   const isDigit = createDigitMask(digit);
   const paint = (dot) => {
     const color = isDigit(toMask(dot.x), toMask(dot.y)) ? foreground : BACKGROUND;
-    const noise = pickNoise();
+    const noise = pickNoise(random);
     return { ...dot, rgb: color.map((value) => value * noise) };
   };
-  return packCircle({ center: PLATE_SIZE / 2, radius: PLATE_RADIUS, density: dotDensity }).map(paint);
+  return packCircle({ center: PLATE_SIZE / 2, radius: PLATE_RADIUS, density: dotDensity, random }).map(paint);
 }

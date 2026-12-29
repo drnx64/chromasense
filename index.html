@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>ChromaSense: find your hardest colors</title>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -31,21 +32,14 @@
     </p>
 
     <section class="screen home" id="home-screen" aria-labelledby="home-title">
-      <div class="hero-copy">
-        <h2 id="home-title">Could you be color blind?</h2>
-        <p>Spot the one or two digit number hidden in the dots. At the end you get a likely color vision type.</p>
-        <button type="button" class="button button-primary button-large" id="start-test">Start the test</button>
-        <p class="muted" id="test-length"></p>
-      </div>
-      <button type="button" class="hero-plate" id="hero-frame">
-        <canvas id="hero-canvas" role="img" aria-label="Sample dot plate. Tap to change colors."></canvas>
-        <span class="muted hero-hint">Tap to pop new colors</span>
-      </button>
-      <ol class="steps">
-        <li><strong>Set your screen</strong>Turn brightness up and night mode off.</li>
-        <li><strong>Answer fast</strong>Tap the number you see, or Unsure.</li>
-        <li><strong>See your colors</strong>Get your likely type, then check with an eye doctor.</li>
-      </ol>
+      <h2 id="home-title">What number is this?</h2>
+      <p class="muted" id="teaser-text" role="status"></p>
+      <div class="hero-plate" id="hero-frame"><canvas id="hero-canvas" role="img" aria-label="Dot plate with a hidden digit"></canvas></div>
+      <div class="choices" id="choices"></div>
+      <button type="button" class="button button-primary button-large" id="start-test">How faint can you go?</button>
+      <p class="muted" id="test-length"></p>
+      <p id="best" hidden></p>
+      <details class="screen-check" id="history" hidden></details>
       <p class="muted disclaimer">This is a game, not a medical test. Only an eye care professional can diagnose color blindness.</p>
     </section>
 
@@ -63,6 +57,7 @@
       <div class="answer-panel">
         <div class="panel-heading">
           <h2>What number do you see?</h2>
+          <button type="button" class="button" id="undo" disabled>Undo</button>
           <button type="button" class="button" id="finish-early">Finish now</button>
         </div>
         <div class="keypad" id="keypad" role="group" aria-label="Your answer"></div>
@@ -80,6 +75,15 @@
 
   <footer class="app-footer">Made by @drnx64</footer>
 
+  <dialog id="start-dialog" aria-labelledby="start-title">
+    <form method="dialog">
+      <h2 id="start-title">Set your screen</h2>
+      <p>Turn night mode off, then adjust brightness until all six squares look different.</p>
+      <div class="patches" aria-hidden="true"><i style="background:#000"></i><i style="background:#0d0d0d"></i><i style="background:#1a1a1a"></i><i style="background:#e8e8e8"></i><i style="background:#f4f4f4"></i><i style="background:#fff"></i></div>
+      <label class="field">I can see six squares<input type="checkbox" id="screen-check"></label>
+      <div class="button-row"><button class="button" value="cancel">Back</button><button class="button button-primary" value="go">Start test</button></div>
+    </form>
+  </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title"></dialog>
 
   <script>

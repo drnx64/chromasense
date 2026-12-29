@@ -1,3 +1,5 @@
+import { misreads, speedByFaintness } from '../core/analysis.js';
+import { createFingerprint } from './fingerprint.js';
 import { exportCsv, exportJson } from '../core/export.js';
 import { burstDots } from './celebration.js';
 import { createButton, createElement, reveal } from './dom.js';
@@ -26,13 +28,19 @@ function createTypeResult(type) {
   return block;
 }
 
-function createVerdict({ title, types }) {
+const WEAKNESS = { protan: 'Red-weak', deutan: 'Green-weak', tritan: 'Blue-weak' };
+
+function createVerdict({ title, types, scores, flags }) {
+  const confidence = types.length ? scores.map(({ family, probability }) =>
+    createElement('p', `${WEAKNESS[family]}: ${Math.round(probability * 100)}% likely`)) : [];
+  if (confidence.length) confidence.push(createElement('p', 'Model confidence, not a medical probability.', 'muted'));
+  confidence.push(...flags.map((flag) => createElement('p', `${flag}. Consider retaking the test.`, 'warning')));
   const verdict = createElement('div', '', 'verdict');
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
   const disclaimer = createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer');
-  verdict.append(createElement('p', 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
+  verdict.append(createElement('p', 'Your result', 'muted'), heading, ...confidence, disclaimer, ...types.map(createTypeResult));
   return verdict;
 }
 
@@ -82,6 +90,7 @@ function createActions(session) {
   actions.append(
     createButton('Export JSON', () => exportJson(session)),
     createButton('Export CSV', () => exportCsv(session)),
+    createButton('Print report', () => { document.querySelector('.more').open = true; print(); }),
   );
   return actions;
 }
@@ -91,14 +100,16 @@ function createDetails(session, summary) {
   const confusions = summary.types.filter((type) => type.common_confusions.length)
     .map((type) => createElement('p', `${type.name} often confuses: ${type.common_confusions.join(', ')}`));
   details.append(createElement('summary', 'Scores and answers'), ...confusions,
-    createScores(summary.scores), createStatistics(summary), createTrialTable(session.trials),
+    createScores(summary.scores),
+    createTable('Speed on correct answers', ['Plates', 'Typical time', 'Count'], speedByFaintness(session.trials)),
+    createTable('Misread numbers', ['Mix-up', 'Times'], misreads(session.trials)), createStatistics(summary), createTrialTable(session.trials),
     createActions(session));
   return details;
 }
 
 export function renderResults(container, { session, summary, onReplay }) {
   const retake = createButton('Retake test', onReplay, 'button button-primary button-large retake');
-  container.replaceChildren(createVerdict(summary), retake, createDetails(session, summary));
+  container.replaceChildren(createVerdict(summary), ...(summary.types.length ? [createFingerprint(session, summary)] : []), retake, createDetails(session, summary));
   scrollTo(0, 0);
   burstDots(container.querySelector('.verdict'), ['#fb7185', '#34d399', '#fbbf24']);
   container.querySelector('#results-title').focus({ preventScroll: true });

@@ -1,0 +1,38 @@
+# **≡ CHANGELOG**
+
+---
+
+## [ v0.0.1c ]
+
+**⬩ whats new**
+
+- adaptive test length
+- home teaser and run history
+- color fingerprint and challenge link
+- screen setup dialog and answer undo
+- installable offline app with dark mode
+- confidence scores and careless-answer flags
+- single-file standalone build
+
+**⬩ bug fixes**
+
+- recheck uncertain types on fixed runs
+- rescore saved runs with current thresholds
+
+**⬩ refactor**
+
+- deterministic seeded plate generation
+
+**⬩ ui**
+
+- refresh settings and home layout
+- switch to google sans rounded
+
+**⬩ why**
+
+- make progress comparable and results shareable
+- reduce test fatigue while keeping borderline cases reliable
+
+**⬩ test**
+
+- add simulated player accuracy tests

@@ -27,15 +27,15 @@ function createSpatialGrid(sizeScale) {
 }
 
 // Placement must never depend on the hidden digit, or gaps and dot sizes reveal its outline.
-export function packCircle({ center, radius, density }) {
+export function packCircle({ center, radius, density, random = Math.random }) {
   const sizeScale = Math.sqrt(REFERENCE_DENSITY / density);
   const grid = createSpatialGrid(sizeScale);
   const dots = [];
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const shrink = (1 - attempt / ATTEMPTS) ** 3;
-    const dotRadius = (MINIMUM_RADIUS + (MAXIMUM_RADIUS - MINIMUM_RADIUS) * shrink * (0.6 + Math.random() * 0.4)) * sizeScale;
-    const angle = Math.random() * Math.PI * 2;
-    const distance = Math.sqrt(Math.random()) * (radius - dotRadius);
+    const dotRadius = (MINIMUM_RADIUS + (MAXIMUM_RADIUS - MINIMUM_RADIUS) * shrink * (0.6 + random() * 0.4)) * sizeScale;
+    const angle = random() * Math.PI * 2;
+    const distance = Math.sqrt(random()) * (radius - dotRadius);
     const dot = { x: center + Math.cos(angle) * distance, y: center + Math.sin(angle) * distance, radius: dotRadius };
     if (grid.collides(dot)) continue;
     grid.add(dot);

@@ -1,5 +1,5 @@
 export const DEFAULT_CONFIG = {
-  plates: 32,
+  plates: 0,
   numberMode: 'mixed',
   countdownSec: 0,
   showTimer: true,

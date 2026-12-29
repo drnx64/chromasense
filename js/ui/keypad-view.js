@@ -23,6 +23,7 @@ export function createKeypadView(container, { onAnswer, canType, getElapsed, get
   readout.className = 'readout';
   let typed = '';
   let typedAtMs;
+  let clears = 0;
 
   const show = () => {
     readout.textContent = typed || 'Type the number';
@@ -48,7 +49,7 @@ export function createKeypadView(container, { onAnswer, canType, getElapsed, get
   const press = (value) => {
     if (!canType()) return;
     if (value === 'unsure' || value === 'nothing') return onAnswer(value);
-    if (value === 'clear') return reset();
+    if (value === 'clear') { clears += 1; return reset(); }
     if (value === 'enter') return typed ? submit() : undefined;
     if (typed.length >= MAX_LENGTH) return;
     // Time the first digit, so two-digit answers aren't penalized for the extra tap.
@@ -74,6 +75,7 @@ export function createKeypadView(container, { onAnswer, canType, getElapsed, get
 
   return {
     reset,
+    takeClears: () => { const count = clears; clears = 0; return count; },
     flash: (answer) => {
       const key = container.querySelector(`[data-answer="${answer}"]`);
       key?.animate([{ background: 'var(--color-accent)', transform: 'scale(0.92)' }, {}], { duration: 250, easing: 'ease-out' });

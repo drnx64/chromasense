@@ -1,4 +1,6 @@
-@font-face { font-family: Outfit; src: url("../assets/fonts/outfit.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-regular.woff") format("woff"); font-weight: 100 400; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-medium.woff") format("woff"); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-bold.woff") format("woff"); font-weight: 700 900; font-display: swap; }
 :root {
   --color-surface: #ffffff;
   --color-raised: #f4f4f6;
@@ -16,5 +18,8 @@
   --space-4: 32px;
   --radius: 8px;
   --touch-size: 48px;
-  --font-family: Outfit, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family: "Google Sans Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --color-surface: #121216; --color-raised: #1f1f26; --color-overlay: #32323c; --color-border: #6d6d78; --color-text: #f4f4f6; --color-muted: #b4b4bf; --color-accent: #34d399; --color-on-accent: #04130d; --color-warning: #fbbf24; }
 }

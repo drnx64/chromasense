@@ -14,4 +14,9 @@ Made by @drnx64
 
 ## Method
 
-Adaptive staircase along protan, deutan and tritan confusion lines with random dot brightness. Uses QUEST (Bayesian) threshold estimates; 32 plates by default. Not calibrated against any clinical test.
+Adaptive staircase along protan, deutan and tritan confusion lines with random dot brightness. Uses QUEST (Bayesian) threshold estimates; Adaptive length (20 to 44 plates) by default. Not calibrated against any clinical test.
+
+## Develop
+
+    npm test          # simulated players
+    python build.py   # rebuild the single-file version

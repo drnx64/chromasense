@@ -1,5 +1,5 @@
 import { CVD_TYPES } from '../config/cvd-types.js';
-import { FAMILIES, threshold } from './staircase.js';
+import { FAMILIES, createSession, record, probabilityRaised, threshold } from './staircase.js';
 
 const MINIMUM_SEEN = 6;
 const WEAK = 0.25;
@@ -15,7 +15,8 @@ function rate(track) {
   const value = threshold(track);
   const isBlind = value >= BLIND;
   const grade = isBlind ? 'Not readable' : value >= STRONG ? 'Strong' : value >= MODERATE ? 'Moderate' : value >= WEAK ? 'Mild' : 'Typical';
-  return { family: track.family, seen: track.seen, value, grade, isBlind, isRaised: value >= WEAK };
+  return { family: track.family, seen: track.seen, value, grade, isBlind, isRaised: value >= WEAK,
+    probability: probabilityRaised(track) };
 }
 
 function toType({ family, isBlind, grade }) {
@@ -43,6 +44,21 @@ function judge(scores) {
   return { title: `Possible ${names.join(' + ')}`, types };
 }
 
+// Rebuilds the probability curves from saved answers, so old runs use current cutoffs.
+export function rescore(trials) {
+  const session = createSession(0);
+  for (const trial of trials) record(session, trial, trial.correct);
+  return session;
+}
+
+export function carelessFlags(trials) {
+  const flags = [];
+  if (trials.filter((trial) => !trial.correct && trial.reactionMs < 500).length >= 3) flags.push('Several very fast misses');
+  let run = 0;
+  if (trials.some((trial) => (run = trial.answer === 'unsure' ? run + 1 : 0) >= 6)) flags.push('A long run of Unsure');
+  return flags;
+}
+
 export function summarize(trials, session) {
   const scores = session.tracks.map(rate);
   const controls = trials.filter((trial) => trial.family === 'control');
@@ -54,9 +70,30 @@ export function summarize(trials, session) {
   return {
     ...verdict,
     scores,
+    flags: carelessFlags(trials),
     families: FAMILIES,
     total: trials.length,
     totalMs: trials.reduce((sum, trial) => sum + trial.reactionMs, 0),
     accuracy: Math.round((trials.filter((trial) => trial.correct).length / trials.length) * 100),
   };
+}
+
+export const faintness = (summary) => summary.scores.reduce((sum, score) => sum + Math.min(1, score.value), 0) / 3;
+
+export function misreads(trials) {
+  const counts = new Map();
+  for (const { digit, answer, correct } of trials) {
+    if (correct || !/^\d+$/.test(answer)) continue;
+    const key = `${digit} read as ${answer}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 8);
+}
+
+export function speedByFaintness(trials) {
+  return [['Faint', 0, 0.15], ['Medium', 0.15, 0.4], ['Strong', 0.4, 2]].map(([name, low, high]) => {
+    const times = trials.filter((t) => t.family !== 'control' && t.correct && t.level >= low && t.level < high)
+      .map((t) => t.reactionMs).sort((a, b) => a - b);
+    return [name, times.length ? `${(times[Math.floor(times.length / 2)] / 1000).toFixed(2)} s` : 'none read', times.length];
+  });
 }

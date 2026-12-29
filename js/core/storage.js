@@ -20,3 +20,19 @@ export function saveConfig(config) {
     console.warn('Storage is unavailable; settings last only for this visit.');
   }
 }
+
+function withRuns(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('chromasense', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('runs', { keyPath: 'finishedAt' });
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const transaction = open.result.transaction('runs', mode);
+      const request = action(transaction.objectStore('runs'));
+      transaction.oncomplete = () => { open.result.close(); resolve(request.result); };
+      transaction.onerror = () => reject(transaction.error);
+    };
+  });
+}
+export const saveRun = (run) => withRuns('readwrite', (store) => store.put(run));
+export const loadRuns = () => withRuns('readonly', (store) => store.getAll());
