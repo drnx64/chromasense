@@ -2,6 +2,18 @@
 
 ---
 
+## [ v0.0.4 ]
+
+**⬩ ui**
+
+- clearer start test button label
+
+**⬩ why**
+
+- older users confused how to begin
+
+---
+
 ## [ v0.0.3d ]
 
 **⬩ bug fixes**
