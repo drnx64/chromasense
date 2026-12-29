@@ -8,7 +8,6 @@ const WAVE_SHARE = 0.45;
 const OVERSHOOT = 1.7;
 const CENTER = PLATE_SIZE / 2;
 
-const supportsWideGamut = () => matchMedia('(color-gamut: p3)').matches;
 const easeOutBack = (time) => 1 + (OVERSHOOT + 1) * (time - 1) ** 3 + OVERSHOOT * (time - 1) ** 2;
 
 function waveProgress(dot, progress) {
@@ -20,7 +19,7 @@ const popIn = (dot, progress) => ({ scale: Math.max(0, easeOutBack(waveProgress(
 const burstOut = (dot, progress) => ({ scale: 1 - progress ** 2, spread: 1 + progress * 0.12 });
 
 export function createPlateView(frame, canvas) {
-  const context = canvas.getContext('2d', supportsWideGamut() ? { colorSpace: 'display-p3' } : {});
+  const context = canvas.getContext('2d');
   let plate = null;
   let cancel = () => {};
   let shape = popIn;
@@ -40,10 +39,9 @@ export function createPlateView(frame, canvas) {
     const scale = canvas.width / PLATE_SIZE;
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.clearRect(0, 0, PLATE_SIZE, PLATE_SIZE);
-    const isWide = plate.wideGamut && supportsWideGamut();
     for (const dot of plate.dots) {
       const form = shape(dot, shapeProgress);
-      context.fillStyle = toCssColor(dot.rgb, isWide);
+      context.fillStyle = toCssColor(dot.rgb);
       context.beginPath();
       context.arc(CENTER + (dot.x - CENTER) * form.spread, CENTER + (dot.y - CENTER) * form.spread, dot.radius * form.scale, 0, Math.PI * 2);
       context.fill();

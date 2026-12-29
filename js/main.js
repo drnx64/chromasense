@@ -1,4 +1,5 @@
-import { createDeck, pickDigit } from './core/adaptive.js';
+import { FAMILIES, createSession, isTrackDone, nextStep, record } from './core/staircase.js';
+import { pickDigit } from './core/adaptive.js';
 import { summarize } from './core/analysis.js';
 import { generatePlate } from './core/generator.js';
 import { loadConfig, saveConfig } from './core/storage.js';
@@ -13,7 +14,7 @@ const SCREENS = ['home', 'test', 'analyzing', 'results'];
 const byId = (id) => document.getElementById(id);
 
 let config = loadConfig();
-let deck = [];
+let session;
 let trials = [];
 let current = null;
 let activeScreen = 'home';
@@ -51,22 +52,24 @@ function goHome() {
   timer.stop();
   clearTimeout(analyzingTimeout);
   current = null;
-  byId('test-length').textContent = `${config.totalTrials} plates, about ${Math.ceil(config.totalTrials / 15)} min. No sign-up.`;
+  byId('test-length').textContent = config.testMode === 'quick'
+    ? 'Quick test: about 32 plates, less reliable. Change in Settings.'
+    : 'Full test: up to 92 plates, about 6 min.';
   showScreen('home');
 }
 
-function showSamplePlate(axis = config.axes[0]) {
-  const dots = generatePlate({ digit: '?', axis, difficulty: 0, dotDensity: config.dotDensity, jitter: config.jitter });
-  heroView.show({ dots, wideGamut: config.wideGamut });
+function showSamplePlate(family = 'protan') {
+  const dots = generatePlate({ digit: '?', family, level: 1, dotDensity: config.dotDensity });
+  heroView.show({ dots });
 }
 
 function shuffleSamplePlate() {
-  const axis = config.axes[Math.floor(Math.random() * config.axes.length)];
-  heroView.leave(() => showSamplePlate(axis));
+  const family = FAMILIES[Math.floor(Math.random() * FAMILIES.length)];
+  heroView.leave(() => showSamplePlate(family));
 }
 
 function startTest() {
-  deck = createDeck(config.axes, config.totalTrials);
+  session = createSession(config.testMode);
   trials = [];
   current = null;
   showScreen('test');
@@ -74,22 +77,24 @@ function startTest() {
 }
 
 function showProgress() {
-  byId('trial-badge').textContent = `Plate ${trials.length + 1} of ${config.totalTrials}`;
-  byId('trial-progress').value = trials.length / config.totalTrials;
+  const done = session.tracks.reduce((sum, track) => sum + (isTrackDone(session, track) ? session.perFamily : track.seen), 0);
+  byId('trial-badge').textContent = `Plate ${trials.length + 1}`;
+  byId('trial-progress').value = done / (session.perFamily * session.tracks.length);
 }
 
 function startTrial() {
-  const axis = deck[trials.length];
+  const step = nextStep(session);
+  if (!step) return finishTest('Completed');
   const digit = pickDigit(current?.digit ?? null, config.numberMode);
   keypad.reset();
-  current = { axis, digit };
+  current = { step, digit };
   showProgress();
   byId('elapsed-label').hidden = !config.showTimer;
   byId('countdown-label').hidden = !config.countdownSec;
-  const dots = generatePlate({ digit, axis, difficulty: 0, dotDensity: config.dotDensity, jitter: config.jitter });
+  const dots = generatePlate({ digit, ...step, dotDensity: config.dotDensity });
   showTime(0, config.countdownSec * 1000);
   const trial = current;
-  plateView.show({ dots, wideGamut: config.wideGamut }, () => startClock(trial));
+  plateView.show({ dots }, () => startClock(trial));
 }
 
 // The clock starts only once the plate is fully drawn, so animation never counts against the player.
@@ -100,20 +105,15 @@ function startClock(trial) {
 }
 
 function createTrial(answer, typedAtMs) {
-  const { axis, digit } = current;
-  const reactionMs = Math.max(80, Math.round(typedAtMs ?? timer.elapsed()));
+  const { step, digit } = current;
   return {
     trialNumber: trials.length + 1,
-    axisId: axis.id,
-    axisName: axis.name,
-    family: axis.family,
-    fgColor: axis.fgColor,
-    bgColor: axis.bgColor,
+    family: step.family,
+    level: Number(step.level.toFixed(3)),
     digit,
     answer,
     correct: answer === String(digit),
-    reactionMs,
-    slow: reactionMs >= config.slowThresholdMs || answer === 'timeout',
+    reactionMs: Math.max(80, Math.round(typedAtMs ?? timer.elapsed())),
     timestamp: new Date().toISOString(),
   };
 }
@@ -126,21 +126,20 @@ function submitAnswer(answer, typedAtMs) {
   keypad.flash(answer);
   const trial = createTrial(answer, typedAtMs);
   trials.push(trial);
+  record(session, current.step, trial.correct);
   byId('feedback').textContent = `Plate ${trial.trialNumber} recorded`;
   const answered = current;
   plateView.leave(() => advance(answered));
 }
 
 function advance(answered) {
-  if (current !== answered) return;
-  if (trials.length >= config.totalTrials) return finishTest('Completed');
-  startTrial();
+  if (current === answered) startTrial();
 }
 
-function showResults(session) {
+function showResults(report) {
   showScreen('results');
   renderResults(byId('results-screen'), {
-    session, summary: summarize(session.trials), onReplay: startTest,
+    session: report, summary: summarize(report.trials, report.staircase), onReplay: startTest,
   });
 }
 
@@ -148,10 +147,10 @@ function finishTest(stopReason) {
   if (!trials.length) return;
   timer.stop();
   current = null;
-  const session = { finishedAt: new Date().toISOString(), stopReason, config, trials };
+  const report = { finishedAt: new Date().toISOString(), stopReason, config, trials, staircase: session };
   showScreen('analyzing');
   const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ANALYZING_MS;
-  analyzingTimeout = setTimeout(showResults, delay, session);
+  analyzingTimeout = setTimeout(showResults, delay, report);
 }
 
 function applyConfig(nextConfig) {

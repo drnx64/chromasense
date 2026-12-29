@@ -1,4 +1,4 @@
-const CSV_COLUMNS = ['trialNumber', 'axisName', 'fgColor', 'bgColor', 'digit', 'answer', 'correct', 'reactionMs', 'slow', 'timestamp'];
+const CSV_COLUMNS = ['trialNumber', 'axisName', 'family', 'level', 'digit', 'answer', 'correct', 'reactionMs', 'timestamp'];
 
 function download(content, filename, type) {
   const link = document.createElement('a');

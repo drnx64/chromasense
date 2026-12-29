@@ -1,9 +1,11 @@
-import { blend, hexToRgb, jitterColor } from './color.js';
+import { BACKGROUND, MAXIMUM_NOISE, digitColor } from './color.js';
 import { packCircle } from './packing.js';
 
 export const PLATE_SIZE = 444;
 const MASK_SIZE = 260;
 const PLATE_RADIUS = PLATE_SIZE * 0.48;
+const NOISE_LEVELS = [0.7, 0.82, 0.94, 1.06, 1.18, MAXIMUM_NOISE];
+const CONTROL_COLOR = [0.02, 0.02, 0.02];
 
 function createDigitMask(digit) {
   const canvas = document.createElement('canvas');
@@ -21,15 +23,17 @@ function createDigitMask(digit) {
 const toMask = (position) =>
   Math.floor(((position - (PLATE_SIZE / 2 - PLATE_RADIUS)) / (PLATE_RADIUS * 2)) * MASK_SIZE);
 
-export function generatePlate({ digit, axis, difficulty, dotDensity, jitter }) {
-  const background = hexToRgb(axis.bgColor);
-  const foreground = blend(hexToRgb(axis.fgColor), background, Math.min(0.28, difficulty * 0.06));
+const pickNoise = () => NOISE_LEVELS[Math.floor(Math.random() * NOISE_LEVELS.length)];
+
+// Random brightness per dot hides the digit from anyone who cannot see its color.
+export function generatePlate({ digit, family, level, dotDensity }) {
+  const isControl = family === 'control';
+  const foreground = isControl ? CONTROL_COLOR : digitColor(family, level);
   const isDigit = createDigitMask(digit);
-  const paint = (dot) => ({
-    ...dot,
-    rgb: isDigit(toMask(dot.x), toMask(dot.y))
-      ? jitterColor(foreground, jitter, difficulty)
-      : jitterColor(background, jitter),
-  });
+  const paint = (dot) => {
+    const color = isDigit(toMask(dot.x), toMask(dot.y)) ? foreground : BACKGROUND;
+    const noise = pickNoise();
+    return { ...dot, rgb: color.map((value) => value * noise) };
+  };
   return packCircle({ center: PLATE_SIZE / 2, radius: PLATE_RADIUS, density: dotDensity }).map(paint);
 }

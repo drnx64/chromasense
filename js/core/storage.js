@@ -1,14 +1,13 @@
 import { DEFAULT_CONFIG } from '../config/defaults.js';
 
-const STORAGE_KEY = 'chromasense_config_v3';
+const STORAGE_KEY = 'chromasense_config_v4';
 
 export function loadConfig() {
   const config = structuredClone(DEFAULT_CONFIG);
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (!saved) return config;
-    const axes = Array.isArray(saved.axes) && saved.axes.length ? saved.axes : config.axes;
-    return { ...config, ...saved, axes };
+    return { ...config, ...saved };
   } catch {
     return config;
   }

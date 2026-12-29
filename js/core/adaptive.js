@@ -6,15 +6,3 @@ export function pickDigit(previousNumber, mode = 'mixed', random = Math.random) 
   while (number === previousNumber);
   return number;
 }
-
-const shuffle = (items) => items
-  .map((item) => [Math.random(), item])
-  .sort(([first], [second]) => first - second)
-  .map(([, item]) => item);
-
-// Every color pair appears once before any pair repeats.
-export function createDeck(pairs, length) {
-  const deck = [];
-  while (deck.length < length) deck.push(...shuffle(pairs));
-  return deck.slice(0, length);
-}

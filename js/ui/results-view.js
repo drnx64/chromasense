@@ -19,7 +19,8 @@ function createSwatches(pairs) {
 
 function createTypeResult(type) {
   const block = createElement('article', '', 'type-result');
-  block.append(createElement('h3', type.name), createElement('p', type.description));
+  block.append(createElement('h3', type.subtype?.name ?? type.name), createElement('p', type.subtype?.description ?? type.description));
+  if (type.subtype) block.append(createElement('p', type.description, 'muted'));
   if (type.example_plate_pairs.length) {
     block.append(createElement('h4', 'Colors for this type'), createSwatches(type.example_plate_pairs));
   }
@@ -29,7 +30,7 @@ function createTypeResult(type) {
   return block;
 }
 
-function createVerdict({ title, types }) {
+function createVerdict({ title, types, isQuick }) {
   const verdict = createElement('div', '', 'verdict');
   const heading = createElement('h2', title);
   heading.id = 'results-title';
@@ -37,14 +38,16 @@ function createVerdict({ title, types }) {
   const disclaimer = createElement('p',
     'This is a screening game, not a diagnosis. Screens show color differently and this test can be wrong. Please see an eye doctor for a proper color vision test.',
     'warning');
-  verdict.append(createElement('p', 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
+  verdict.append(createElement('p', isQuick ? 'Your result (quick test, less reliable)' : 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
   return verdict;
 }
 
-function createScores({ redGreen, blueYellow }) {
-  const rows = [['Red-green plates', redGreen], ['Blue-yellow plates', blueYellow]];
-  return createTable('Your score', ['Group', 'Correct'],
-    rows.map(([name, { seen, missed }]) => [name, `${seen - missed} of ${seen}`]));
+const GROUPS = { protan: 'Red (protan)', deutan: 'Green (deutan)', tritan: 'Blue (tritan)', control: 'Check plate' };
+
+// Lower is better: it is the faintest color difference the player could still read.
+function createScores(scores) {
+  return createTable('Your thresholds (lower is better)', ['Group', 'Threshold', 'Reading'],
+    scores.map(({ family, value, grade, isBlind }) => [GROUPS[family], isBlind ? '—' : `${Math.round(value * 100)}%`, grade]));
 }
 
 function createStatistics({ accuracy, total, totalMs }) {
@@ -76,8 +79,8 @@ function createTable(title, headings, rows) {
 }
 
 const createTrialTable = (trials) => createTable('Every answer',
-  ['#', 'Colors', 'Number', 'You said', 'Result', 'Time'],
-  trials.map((trial) => [trial.trialNumber, trial.axisName, trial.digit, trial.answer,
+  ['#', 'Group', 'Number', 'You said', 'Result', 'Time'],
+  trials.map((trial) => [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
     trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs)]));
 
 function createActions(session, onReplay) {
@@ -96,6 +99,6 @@ export function renderResults(container, { session, summary, onReplay }) {
     createActions(session, onReplay), createTrialTable(session.trials),
   );
   scrollTo(0, 0);
-  burstDots(container.querySelector('.verdict'), session.trials.flatMap((trial) => [trial.fgColor, trial.bgColor]).slice(0, 6));
+  burstDots(container.querySelector('.verdict'), ['#fb7185', '#34d399', '#fbbf24']);
   container.querySelector('#results-title').focus({ preventScroll: true });
 }

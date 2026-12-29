@@ -1,17 +1,11 @@
 import { DEFAULT_CONFIG } from '../config/defaults.js';
 
 const NUMBER_FIELDS = [
-  ['totalTrials', 'Number of plates', 12, 50, 1],
-  ['slowThresholdMs', 'Slow answer threshold (ms)', 800, 8000, 100],
   ['countdownSec', 'Time limit in seconds (0 = none)', 0, 20, 1],
   ['dotDensity', 'Dot density', 350, 1000, 50],
-  ['jitter', 'Hue and brightness jitter', 4, 30, 1],
 ];
 
-const TOGGLE_FIELDS = [
-  ['showTimer', 'Show live timer'],
-  ['wideGamut', 'Wide color (P3 screens)'],
-];
+const TOGGLE_FIELDS = [['showTimer', 'Show live timer']];
 
 const numberField = ([key, label, minimum, maximum, step], config) => `
   <label class="field">${label}
@@ -19,6 +13,14 @@ const numberField = ([key, label, minimum, maximum, step], config) => `
   </label>`;
 
 const NUMBER_MODES = [['mixed', 'One and two digits'], ['single', 'One digit only'], ['double', 'Two digits only']];
+
+const TEST_MODES = [['quick', 'Quick (less reliable)'], ['full', 'Full (recommended)']];
+
+const testField = (config) => `
+  <label class="field">Test length
+    <select name="testMode">${TEST_MODES.map(([value, label]) =>
+      `<option value="${value}" ${config.testMode === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
+  </label>`;
 
 const modeField = (config) => `
   <label class="field">Numbers on plates
@@ -32,7 +34,7 @@ const toggleField = ([key, label], config) => `
 function readForm(form) {
   const numbers = NUMBER_FIELDS.map(([key]) => [key, Number(form.elements[key].value)]);
   const toggles = TOGGLE_FIELDS.map(([key]) => [key, form.elements[key].checked]);
-  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value };
+  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value, testMode: form.elements.testMode.value };
 }
 
 export function createSettingsView(dialog, { getConfig, onSave }) {
@@ -40,6 +42,7 @@ export function createSettingsView(dialog, { getConfig, onSave }) {
     dialog.innerHTML = `
       <form method="dialog">
         <h2 id="settings-title">Test configuration</h2>
+        ${testField(config)}
         ${modeField(config)}
         ${NUMBER_FIELDS.map((field) => numberField(field, config)).join('')}
         ${TOGGLE_FIELDS.map((field) => toggleField(field, config)).join('')}
