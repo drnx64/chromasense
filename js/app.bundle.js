@@ -394,6 +394,9 @@ const MODERATE = 0.4;
 const STRONG = 0.6;
 const BLIND = 0.9;
 const CLEAR_MARGIN = 1.25;
+const QUICK_MISS_MS = 650;
+const SLOW_TYPING_MS = 3000;
+const SLOW_MISS_MS = 2500;
 const STEMS = { protan: 'protan', deutan: 'deuteran', tritan: 'tritan' };
 
 const findType = (id) => CVD_TYPES.find((type) => type.id === id);
@@ -438,9 +441,43 @@ function rescore(trials) {
   return session;
 }
 
+const median = (values) => {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null;
+};
+
+// Weakness runs from 0 (typical) to 100 (could not read the strongest color difference).
+const weaknessPercent = (score) => Math.max(0, Math.min(100, Math.round(score.value * 100)));
+
+// Local-only input telemetry: first-key delay, typing duration, typing speed, and corrections.
+function typingStats(trials) {
+  const digitTrials = trials.filter((trial) => Number.isFinite(trial.firstKeyMs));
+  const numericTrials = digitTrials.filter((trial) => /^\d+$/.test(trial.answer ?? '') && (trial.keyCount ?? 0) > 0);
+  const typingTimes = numericTrials.filter((trial) => Number.isFinite(trial.typingMs) && trial.typingMs > 0).map((trial) => trial.typingMs);
+  const speeds = numericTrials
+    .filter((trial) => Number.isFinite(trial.typingMs) && trial.typingMs >= 150)
+    .map((trial) => trial.keyCount / (trial.typingMs / 1000));
+  const quickMisses = numericTrials.filter((trial) => !trial.correct && trial.firstKeyMs < QUICK_MISS_MS).length;
+  // Incorrect answers typed slowly point to a hard plate rather than a slip of the finger.
+  const slowMisses = numericTrials.filter((trial) => !trial.correct && Number.isFinite(trial.typingMs) && trial.typingMs >= SLOW_MISS_MS).length;
+  const slowCorrect = numericTrials.filter((trial) => trial.correct && Number.isFinite(trial.typingMs) && trial.typingMs >= SLOW_TYPING_MS).length;
+  return {
+    firstKeyMedianMs: median(digitTrials.map((trial) => trial.firstKeyMs)),
+    typingMedianMs: median(typingTimes),
+    keysPerSecondMedian: median(speeds),
+    corrected: trials.filter((trial) => (trial.clearCount ?? 0) > 0).length,
+    quickMisses,
+    slowMisses,
+    slowCorrect,
+    digitAnswers: digitTrials.length,
+    keyboardAnswers: digitTrials.filter((trial) => trial.inputMethod === 'keyboard').length,
+    pointerAnswers: digitTrials.filter((trial) => trial.inputMethod === 'pointer').length,
+  };
+}
+
 function carelessFlags(trials) {
   const flags = [];
-  if (trials.filter((trial) => !trial.correct && trial.reactionMs < 500).length >= 3) flags.push('Several very fast misses');
+  if (typingStats(trials).quickMisses >= 2) flags.push('Several fast incorrect answers');
   let run = 0;
   if (trials.some((trial) => (run = trial.answer === 'unsure' ? run + 1 : 0) >= 6)) flags.push('A long run of Unsure');
   return flags;
@@ -458,6 +495,7 @@ function summarize(trials, session) {
     ...verdict,
     scores,
     flags: carelessFlags(trials),
+    typing: typingStats(trials),
     families: FAMILIES,
     total: trials.length,
     totalMs: trials.reduce((sum, trial) => sum + trial.reactionMs, 0),
@@ -485,7 +523,7 @@ function speedByFaintness(trials) {
   });
 }
 
-return {rescore, carelessFlags, summarize, faintness, misreads, speedByFaintness};
+return {rescore, weaknessPercent, typingStats, carelessFlags, summarize, faintness, misreads, speedByFaintness};
 })();
 M["color.js"] = (() => {
 // Linear sRGB to cone response (Viénot, Brettel and Mollon, 1999).
@@ -651,6 +689,20 @@ M["storage.js"] = (() => {
 const { DEFAULT_CONFIG } = M["defaults.js"];
 
 const STORAGE_KEY = 'chromasense_config_v5';
+const PROFILE_KEY = 'chromasense_profile_id';
+
+// A random local id, never sent anywhere. It lets saved runs be grouped without an account.
+function getProfileId() {
+  try {
+    const existing = localStorage.getItem(PROFILE_KEY);
+    if (existing) return existing;
+    const id = crypto.randomUUID?.() ?? `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(PROFILE_KEY, id);
+    return id;
+  } catch {
+    return null;
+  }
+}
 
 function loadConfig() {
   const config = structuredClone(DEFAULT_CONFIG);
@@ -687,7 +739,7 @@ function withRuns(mode, action) {
 const saveRun = (run) => withRuns('readwrite', (store) => store.put(run));
 const loadRuns = () => withRuns('readonly', (store) => store.getAll());
 
-return {loadConfig, saveConfig, saveRun, loadRuns};
+return {getProfileId, loadConfig, saveConfig, saveRun, loadRuns};
 })();
 M["timer.js"] = (() => {
 function createTimer({ onTick, onExpire }) {
@@ -713,9 +765,49 @@ function createTimer({ onTick, onExpire }) {
 
 return {createTimer};
 })();
+M["icons.js"] = (() => {
+const PATHS = {
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+  play: '<path d="M7 4.5v15l12-7.5Z"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1.15 1.15"/><path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1.15-1.15"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  upload: '<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',
+  print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 17h12v4H6z"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/>',
+  check: '<path d="m20 6-11 11-5-5"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  minus: '<path d="M5 12h14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/>',
+  alert: '<path d="M12 3 2.5 20h19Z"/><path d="M12 9v5"/><path d="M12 17.5h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5h.01"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-.9.7-1.8 1.2-1.8 2.4"/><path d="M12 17h.01"/>',
+  external: '<path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/>',
+  home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4"/><path d="m8.6 13.3 6.8 4"/>',
+  sparkles: '<path d="m12 3 1.9 4.9L19 9.8l-5.1 1.9L12 16.6l-1.9-4.9L5 9.8l5.1-1.9Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
+};
+
+function icon(name, size = 20) {
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${PATHS[name] ?? PATHS.info}</svg>`;
+}
+
+return {icon};
+})();
 M["keypad-view.js"] = (() => {
+const { icon } = M["icons.js"];
+
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'enter', 'unsure', 'nothing'];
-const LABELS = { unsure: '? Unsure', nothing: 'Nothing', clear: 'Clear', enter: 'Enter' };
+const LABELS = { unsure: 'Unsure', nothing: 'Nothing', clear: 'Clear', enter: 'Enter' };
+const KEY_ICONS = { unsure: 'help', nothing: 'minus', clear: 'x', enter: 'check' };
 const SHORTCUTS = { u: 'unsure', n: 'nothing', Backspace: 'clear', Enter: 'enter' };
 const MAX_LENGTH = 2;
 
@@ -723,8 +815,14 @@ function createKey(value) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'button';
-  button.textContent = LABELS[value] ?? value;
   button.dataset.answer = value;
+  if (KEY_ICONS[value]) {
+    const label = document.createElement('span');
+    label.textContent = LABELS[value];
+    button.append(document.createRange().createContextualFragment(icon(KEY_ICONS[value], 17)), label);
+  } else {
+    button.textContent = value;
+  }
   return button;
 }
 
@@ -739,6 +837,9 @@ function createKeypadView(container, { onAnswer, canType, getElapsed, getLength 
   readout.className = 'readout';
   let typed = '';
   let typedAtMs;
+  let lastKeyMs;
+  let keyCount = 0;
+  let inputMethod = '';
   let clears = 0;
 
   const show = () => {
@@ -749,48 +850,73 @@ function createKeypadView(container, { onAnswer, canType, getElapsed, getLength 
     }
   };
 
-  const reset = () => {
+  const resetInput = () => {
     typed = '';
     typedAtMs = undefined;
+    lastKeyMs = undefined;
+    keyCount = 0;
+    inputMethod = '';
     show();
   };
 
-  const submit = () => {
+  const snapshot = (now, source) => ({
+    firstKeyMs: typedAtMs ?? null,
+    lastKeyMs: typedAtMs === undefined ? null : Math.max(typedAtMs, lastKeyMs ?? typedAtMs),
+    typingMs: typedAtMs === undefined ? null : Math.max(0, now - typedAtMs),
+    keyCount,
+    inputMethod: inputMethod || source || null,
+  });
+
+  const submit = (now, source) => {
     const answer = typed;
-    const time = typedAtMs;
-    reset();
-    onAnswer(answer, time);
+    const stats = snapshot(now, source);
+    resetInput();
+    onAnswer(answer, stats);
   };
 
-  const press = (value) => {
+  const press = (value, source = 'pointer') => {
     if (!canType()) return;
-    if (value === 'unsure' || value === 'nothing') return onAnswer(value);
-    if (value === 'clear') { clears += 1; return reset(); }
-    if (value === 'enter') return typed ? submit() : undefined;
+    const now = getElapsed();
+    if (value === 'unsure' || value === 'nothing') {
+      const stats = snapshot(now, source);
+      resetInput();
+      return onAnswer(value, stats);
+    }
+    if (value === 'clear') {
+      if (!typed) return;
+      clears += 1;
+      return resetInput();
+    }
+    if (value === 'enter') return typed ? submit(now, source) : undefined;
     if (typed.length >= MAX_LENGTH) return;
-    // Time the first digit, so two-digit answers aren't penalized for the extra tap.
-    typedAtMs ??= getElapsed();
+    // Time from the first key, while keeping the typing duration separate.
+    if (typedAtMs === undefined) {
+      typedAtMs = now;
+      inputMethod = source;
+    }
+    lastKeyMs = now;
+    keyCount += 1;
     typed += value;
     show();
-    if (typed.length === getLength()) submit();
+    if (typed.length === getLength()) submit(now, source);
   };
 
   container.replaceChildren(readout, ...KEYS.map(createKey));
-  reset();
+  resetInput();
   container.addEventListener('click', (event) => {
     const key = event.target.closest('[data-answer]');
-    if (key) press(key.dataset.answer);
+    if (key) press(key.dataset.answer, 'pointer');
   });
   document.addEventListener('keydown', (event) => {
     const value = readShortcut(event);
     if (!value || !canType()) return;
     if (value === 'enter' && !typed) return;
     event.preventDefault();
-    press(value);
+    press(value, 'keyboard');
   });
 
   return {
-    reset,
+    reset: resetInput,
     takeClears: () => { const count = clears; clears = 0; return count; },
     flash: (answer) => {
       const key = container.querySelector(`[data-answer="${answer}"]`);
@@ -895,6 +1021,8 @@ function createPlateView(frame, canvas) {
 return {createPlateView};
 })();
 M["dom.js"] = (() => {
+const { icon } = M["icons.js"];
+
 function createElement(tag, text = '', className = '') {
   const element = document.createElement(tag);
   element.textContent = text;
@@ -902,9 +1030,21 @@ function createElement(tag, text = '', className = '') {
   return element;
 }
 
-function createButton(label, onClick, className = 'button') {
-  const button = createElement('button', label, className);
+function createIcon(name, size = 20) {
+  const wrapper = createElement('span');
+  wrapper.innerHTML = icon(name, size);
+  return wrapper.firstElementChild;
+}
+
+function createButton(label, onClick, className = 'button', iconName = '') {
+  const button = createElement('button', '', className);
   button.type = 'button';
+  if (iconName) {
+    button.append(createIcon(iconName));
+    button.append(createElement('span', label));
+  } else {
+    button.textContent = label;
+  }
   button.addEventListener('click', onClick);
   return button;
 }
@@ -914,36 +1054,54 @@ const reveal = (element, order) => {
   return element;
 };
 
-return {createElement, createButton, reveal};
+return {createElement, createIcon, createButton, reveal};
 })();
 M["history-view.js"] = (() => {
 const { faintness, rescore, summarize } = M["analysis.js"];
 const { loadRuns } = M["storage.js"];
-const { createButton, createElement } = M["dom.js"];
+const { createButton, createElement, createIcon } = M["dom.js"];
 
 const COLORS = ['#be123c', '#047857', '#1d4ed8'];
 const NAMES = ['Red', 'Green', 'Blue'];
 
+function inlineLoader(label) {
+  const wrapper = createElement('span', '', 'history-loading');
+  const dots = createElement('span', '', 'loader-inline');
+  dots.setAttribute('aria-hidden', 'true');
+  dots.append(createElement('i'), createElement('i'), createElement('i'));
+  wrapper.append(dots, createElement('span', label));
+  return wrapper;
+}
+
 function chart(summaries) {
   const x = (index) => 10 + (index * 300) / Math.max(1, summaries.length - 1);
+  const y = (value) => 8 + Math.min(1, value) * 80;
   const lines = COLORS.map((color, family) => {
-    const points = summaries.map((summary, index) => [x(index), 10 + Math.min(1, summary.scores[family].value) * 100]);
+    const points = summaries.map((summary, index) => [x(index), y(summary.scores[family].value)]);
     return `<polyline fill="none" stroke="${color}" stroke-width="2" points="${points.join(' ')}"/>`
       + points.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3" fill="${color}"/>`).join('');
   }).join('');
   const figure = createElement('figure', '', 'history-chart');
-  figure.innerHTML = `<svg viewBox="0 0 320 120" role="img" aria-label="Thresholds over time">${lines}</svg>
+  figure.innerHTML = `<svg viewBox="0 0 320 96" role="img" aria-label="Thresholds over time">${lines}</svg>
     <figcaption>${NAMES.map((name, i) => `<span style="color:${COLORS[i]}">${name}</span>`).join(' ')}. Higher on the chart is better.</figcaption>`;
   return figure;
 }
 
 async function renderHistory(container, best, onOpen) {
+  // Show a small loader in the summary while local history is read.
+  const loadingSummary = createElement('summary');
+  loadingSummary.append(createElement('span', 'Past results'), inlineLoader('Loading local history…'));
+  container.replaceChildren(loadingSummary);
+  container.open = false;
+  container.hidden = false;
+  container.setAttribute('aria-busy', 'true');
+
   const file = createElement('input');
   file.type = 'file';
   file.accept = '.json,application/json';
-  const label = createElement('label', 'Import a JSON result ', 'field');
+  const label = createElement('label', '', 'field');
+  label.append(createIcon('upload', 18), createElement('span', 'Import a JSON result'), file);
   const message = createElement('p', '', 'muted');
-  label.append(file);
   file.addEventListener('change', async () => {
     try {
       const run = JSON.parse(await file.files[0].text());
@@ -953,21 +1111,25 @@ async function renderHistory(container, best, onOpen) {
       message.textContent = 'That file is not a ChromaSense result.';
     }
   });
+
   let runs = [];
   try { runs = await loadRuns(); } catch { message.textContent = 'History is unavailable in this browser.'; }
   const summaries = runs.map((run) => summarize(run.trials, rescore(run.trials)));
   const valid = runs.map((run, i) => ({ run, summary: summaries[i] })).filter(({ summary }) => summary.types.length);
+  container.removeAttribute('aria-busy');
   container.hidden = !runs.length;
   best.hidden = !valid.length;
-  if (valid.length) best.textContent = `Beat your faintest score: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% (lower is better)`;
+  if (valid.length) best.textContent = `Best so far: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% faintness (lower is better)`;
   const recent = valid.slice(-5).flatMap((v) => v.run.trials);
   if (valid.length > 1) {
     const pooled = summarize(recent, rescore(recent));
     message.textContent ||= `Last ${Math.min(5, valid.length)} runs together: ${pooled.title}`;
   }
   const list = runs.map((run, index) => createButton(
-    `${new Date(run.finishedAt).toLocaleDateString()}: ${summaries[index].title}`, () => onOpen(run))).reverse();
-  container.replaceChildren(createElement('summary', `Past results (${runs.length})`),
+    `${new Date(run.finishedAt).toLocaleDateString()}: ${summaries[index].title}`, () => onOpen(run), 'button history-run', 'clock')).reverse();
+  const summary = createElement('summary');
+  summary.append(createElement('span', `Past results (${runs.length})`));
+  container.replaceChildren(summary,
     ...(runs.length ? [chart(summaries)] : []), ...list, label, message);
 }
 
@@ -987,7 +1149,8 @@ function createTeaser(view, choices, title, text, getDensity) {
     if (round === ROUNDS.length) {
       title.textContent = `You read ${hits} of ${round}`;
       text.textContent = 'The full test finds your faintest color.';
-      return choices.replaceChildren(createButton('Play again', () => { round = hits = 0; play(); }));
+      const again = createButton('Play again', () => { round = hits = 0; play(); }, 'button button-primary');
+      return choices.replaceChildren(again);
     }
     const [family, level] = ROUNDS[round];
     const digit = pickDigit(null, 'single');
@@ -1007,94 +1170,215 @@ return {createTeaser};
 })();
 M["fingerprint.js"] = (() => {
 const { digitColor, toCssColor, BACKGROUND } = M["color.js"];
+const { weaknessPercent } = M["analysis.js"];
 const { packCircle } = M["packing.js"];
 const { seeded } = M["random.js"];
 const { createButton, createElement } = M["dom.js"];
 
+const W = 600;
+const H = 784;
 const FONT = '"Google Sans Rounded", system-ui, sans-serif';
+const INK = '#18181b';
+const MUTED = '#5b5a63';
+const FAINT = '#8a8892';
+const RULE = '#e5e3dd';
+const LINK = '#047857';
+const BG = '#ffffff';
+const CONES = [
+  { family: 'protan', label: 'Red weakness', color: '#be123c' },
+  { family: 'deutan', label: 'Green weakness', color: '#047857' },
+  { family: 'tritan', label: 'Blue weakness', color: '#1d4ed8' },
+];
+const BRAND_DOTS = ['#fb7185', '#047857', '#f59e0b'];
+const SITE = 'drnx64.github.io/chromasense';
+const CIRCLE = { x: 300, y: 402, radius: 208 };
 
-function compose({ scores, title }, seed, showType) {
-  const dots = packCircle({ center: 300, radius: 270, density: 500, random: seeded(seed) }).map((dot) => {
-    const turn = (Math.atan2(dot.y - 300, dot.x - 300) / (Math.PI * 2) + 1.25) % 1;
-    const { family, value } = scores[Math.floor(turn * 3)];
-    const reach = Math.hypot(dot.x - 300, dot.y - 300) / 270;
-    // The gray core is what you could not read: smaller is sharper.
-    const color = reach < Math.min(0.9, value) ? BACKGROUND : digitColor(family, Math.max(0.25, reach));
-    return { ...dot, fill: toCssColor(color) };
-  });
-  const values = scores.map(({ value }, i) => `${['Red', 'Green', 'Blue'][i]} ${value > 1 ? 'n/a' : `${Math.round(value * 100)}%`}`);
-  const texts = [['My color fingerprint', 620, 34], [values.join('    '), 662, 24],
-    ...(showType ? [[title, 700, 20]] : []), ['ChromaSense. Screening only, not a diagnosis.', 736, 16]];
-  return { dots, texts };
+function wrapTitle(context, title, maxWidth, size) {
+  context.font = `700 ${size}px ${FONT}`;
+  const words = title.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (context.measureText(next).width <= maxWidth || !line) line = next;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  return lines;
 }
 
-const escape = (text) => text.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+function textWidth(text, weight, size) {
+  const context = document.createElement('canvas').getContext('2d');
+  context.font = `${weight} ${size}px ${FONT}`;
+  return context.measureText(text).width;
+}
 
-const toSvg = ({ dots, texts }) => `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760"><rect width="600" height="760" fill="#fff"/>${
-  dots.map((d) => `<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${d.radius.toFixed(1)}" fill="${d.fill}"/>`).join('')}${
-  texts.map(([text, y, size]) => `<text x="300" y="${y}" font-size="${size}" font-family='${FONT}' text-anchor="middle" fill="#18181b">${escape(text)}</text>`).join('')}</svg>`;
+// Pick the largest title size that fits in two centered lines.
+function fitTitle(title) {
+  const context = document.createElement('canvas').getContext('2d');
+  for (let size = 42; size >= 22; size -= 2) {
+    const lines = wrapTitle(context, title, W - 88, size);
+    if (lines.length <= 2) return { size, lines };
+  }
+  return { size: 22, lines: wrapTitle(context, title, W - 88, 22).slice(0, 2) };
+}
 
-function paint(canvas, { dots, texts }) {
-  canvas.width = 1200;
-  canvas.height = 1520;
+function fingerprintDots(scores, seed) {
+  // packCircle lays out around (center, center); shift the seeded layout down to the circle's slot.
+  return packCircle({ center: CIRCLE.x, radius: CIRCLE.radius, density: 500, random: seeded(seed) }).map((dot) => {
+    const y = dot.y + (CIRCLE.y - CIRCLE.x);
+    const turn = (Math.atan2(y - CIRCLE.y, dot.x - CIRCLE.x) / (Math.PI * 2) + 1.25) % 1;
+    const { family, value } = scores[Math.floor(turn * 3)];
+    const reach = Math.hypot(dot.x - CIRCLE.x, y - CIRCLE.y) / CIRCLE.radius;
+    // The gray core is what you could not read: smaller is sharper.
+    const color = reach < Math.min(0.9, value) ? BACKGROUND : digitColor(family, Math.max(0.25, reach));
+    return { x: dot.x, y, radius: dot.radius, fill: toCssColor(color) };
+  });
+}
+
+function compose(summary, seed) {
+  const marks = [];
+  const { x, y, radius } = CIRCLE;
+  marks.push({ type: 'circle', cx: x, cy: y, r: radius + 5, fill: 'none', stroke: RULE, width: 1.5 });
+  for (const dot of fingerprintDots(summary.scores, seed)) {
+    marks.push({ type: 'circle', cx: dot.x, cy: dot.y, r: dot.radius, fill: dot.fill });
+  }
+
+  // Header: medium label upper left, bold ChromaSense wordmark with dot logo upper right.
+  marks.push({ type: 'text', text: 'My colorfingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
+  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 700, fill: INK, anchor: 'end' });
+  const brandStart = 560 - textWidth('ChromaSense', 700, 24);
+  BRAND_DOTS.forEach((fill, index) => {
+    marks.push({ type: 'circle', cx: brandStart - 35 + index * 12, cy: 44, r: 5, fill });
+  });
+
+  // Always show the likely type, large and centered at the top.
+  marks.push({ type: 'text', text: summary.types?.length ? 'LIKELY TYPE' : 'TEST RESULT', x: 300, y: 88, size: 11, weight: 700, fill: FAINT, anchor: 'middle' });
+  const title = fitTitle(summary.title || 'Color fingerprint');
+  const lineHeight = title.size * 1.08;
+  const firstBaseline = title.lines.length === 1 ? 138 : 122;
+  title.lines.forEach((line, index) => {
+    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 700, fill: INK, anchor: 'middle' });
+  });
+
+  // Red, green and blue weakness percentages sit in an even three-column row below the circle.
+  marks.push({ type: 'line', x1: 40, y1: 720, x2: 560, y2: 720, stroke: RULE, width: 1.5 });
+  CONES.forEach((cone, index) => {
+    const score = summary.scores[index];
+    const percent = score ? weaknessPercent(score) : 0;
+    const center = 112 + index * 188;
+    marks.push({ type: 'circle', cx: center, cy: 638, r: 6.5, fill: cone.color });
+    marks.push({ type: 'text', text: cone.label, x: center, y: 665, size: 13, weight: 500, fill: MUTED, anchor: 'middle' });
+    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 700, fill: INK, anchor: 'middle' });
+  });
+
+  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 700, fill: LINK, anchor: 'middle' });
+  marks.push({ type: 'text', text: 'Screening only — not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
+  return marks;
+}
+
+const escape = (text) => String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const n = (value) => Number(value.toFixed(2));
+
+function toSvg(marks) {
+  const body = marks.map((mark) => {
+    if (mark.type === 'circle') {
+      return `<circle cx="${n(mark.cx)}" cy="${n(mark.cy)}" r="${n(mark.r)}" fill="${mark.fill}"${mark.stroke ? ` stroke="${mark.stroke}" stroke-width="${mark.width}"` : ''}/>`;
+    }
+    if (mark.type === 'line') {
+      return `<line x1="${n(mark.x1)}" y1="${n(mark.y1)}" x2="${n(mark.x2)}" y2="${n(mark.y2)}" stroke="${mark.stroke}" stroke-width="${mark.width}"/>`;
+    }
+    return `<text x="${n(mark.x)}" y="${n(mark.y)}" font-family="${FONT}" font-size="${mark.size}" font-weight="${mark.weight}" fill="${mark.fill}" text-anchor="${mark.anchor}">${escape(mark.text)}</text>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${H * 2}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${BG}"/>${body}</svg>`;
+}
+
+function paint(canvas, marks) {
+  canvas.width = W * 2;
+  canvas.height = H * 2;
   const context = canvas.getContext('2d');
   context.scale(2, 2);
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, 600, 760);
-  for (const dot of dots) {
-    context.fillStyle = dot.fill;
-    context.beginPath();
-    context.arc(dot.x, dot.y, dot.radius, 0, Math.PI * 2);
-    context.fill();
-  }
-  context.fillStyle = '#18181b';
-  context.textAlign = 'center';
-  for (const [text, y, size] of texts) {
-    context.font = `${size}px ${FONT}`;
-    context.fillText(text, 300, y, 560);
+  context.fillStyle = BG;
+  context.fillRect(0, 0, W, H);
+  for (const mark of marks) {
+    if (mark.type === 'circle') {
+      context.beginPath();
+      context.arc(mark.cx, mark.cy, mark.r, 0, Math.PI * 2);
+      if (mark.fill && mark.fill !== 'none') { context.fillStyle = mark.fill; context.fill(); }
+      if (mark.stroke) { context.strokeStyle = mark.stroke; context.lineWidth = mark.width; context.stroke(); }
+    } else if (mark.type === 'line') {
+      context.beginPath();
+      context.moveTo(mark.x1, mark.y1);
+      context.lineTo(mark.x2, mark.y2);
+      context.strokeStyle = mark.stroke;
+      context.lineWidth = mark.width;
+      context.stroke();
+    } else {
+      context.font = `${mark.weight} ${mark.size}px ${FONT}`;
+      context.fillStyle = mark.fill;
+      context.textAlign = mark.anchor === 'middle' ? 'center' : mark.anchor === 'end' ? 'right' : 'left';
+      context.textBaseline = 'alphabetic';
+      context.fillText(mark.text, mark.x, mark.y);
+    }
   }
 }
 
 function save(blob, name) {
+  if (!blob) return;
   const link = createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;
+  document.body.append(link);
   link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1500);
 }
 
 function createFingerprint(session, summary) {
   const seed = session.meta?.seed ?? 1;
+  const marks = compose(summary, seed);
   const section = createElement('section', '', 'fingerprint');
+  section.setAttribute('aria-label', 'Shareable color fingerprint');
+
+  const head = createElement('div', '', 'fingerprint-head');
+  head.append(createElement('h3', 'Your color fingerprint'), createElement('span', `PNG · ${W * 2} × ${H * 2}`));
+
+  const preview = createElement('div', '', 'fingerprint-preview');
   const canvas = createElement('canvas');
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', 'Your color fingerprint');
-  const toggle = createElement('input');
-  toggle.type = 'checkbox';
-  const label = createElement('label', 'Show my likely type on the image', 'field');
-  label.append(toggle);
-  const draw = () => paint(canvas, compose(summary, seed, toggle.checked));
-  toggle.addEventListener('change', draw);
-  draw();
+  const scoreText = summary.scores.map((score, index) => `${CONES[index].label} ${weaknessPercent(score)}%`).join(', ');
+  const typeLabel = summary.types?.length ? 'Likely type' : 'Result';
+  canvas.setAttribute('aria-label', `Color fingerprint. ${typeLabel}: ${summary.title}. ${scoreText}. Test yours at ${SITE}.`);
+  paint(canvas, marks);
+  preview.append(canvas);
+
+  const copy = createElement('p', 'Includes your likely type, red/green/blue weakness, and a link to test. Saved as a crisp PNG or scalable SVG.', 'fingerprint-copy');
   const row = createElement('div', '', 'button-row');
-  row.append(
-    createButton('Save PNG', () => canvas.toBlob((blob) => save(blob, 'color-fingerprint.png')), 'button button-primary'),
-    createButton('Save SVG', () => save(new Blob([toSvg(compose(summary, seed, toggle.checked))], { type: 'image/svg+xml' }), 'color-fingerprint.svg')),
-  );
+  const png = createButton('Save PNG', () => {
+    canvas.toBlob((blob) => save(blob, 'chromasense-color-fingerprint.png'), 'image/png');
+  }, 'button button-primary', 'image');
+  const svg = createButton('Save SVG', () => save(new Blob([toSvg(marks)], { type: 'image/svg+xml' }), 'chromasense-color-fingerprint.svg'), 'button', 'download');
+  row.append(png, svg);
+
   if (location.protocol.startsWith('http')) {
-    const link = `${location.origin}${location.pathname}#beat=${summary.scores.map((s) => Math.round(s.value * 100)).join('-')}`;
-    const share = createButton('Copy challenge link', () => navigator.clipboard?.writeText(link)
-      .then(() => { share.textContent = 'Link copied'; }, () => prompt('Copy this link', link)));
+    const link = `${location.origin}${location.pathname}#beat=${summary.scores.map((score) => weaknessPercent(score)).join('-')}`;
+    const share = createButton('Copy challenge link', () => {
+      const done = () => { share.textContent = 'Link copied'; };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(done, () => prompt('Copy this link', link));
+      else prompt('Copy this link', link);
+    }, 'button', 'link');
+    share.dataset.share = '';
     row.append(share);
   }
-  section.append(canvas, label, row);
+
+  section.append(head, preview, copy, row);
   return section;
 }
 
 return {createFingerprint};
 })();
 M["export.js"] = (() => {
-const CSV_COLUMNS = ['trialNumber', 'axisName', 'family', 'level', 'digit', 'answer', 'correct', 'reactionMs', 'clearCount', 'plateSeed', 'timestamp'];
+const CSV_COLUMNS = ['trialNumber', 'axisName', 'family', 'level', 'digit', 'answer', 'correct', 'reactionMs', 'firstKeyMs', 'typingMs', 'keyCount', 'inputMethod', 'clearCount', 'plateSeed', 'timestamp'];
 
 function download(content, filename, type) {
   const link = document.createElement('a');
@@ -1105,7 +1389,7 @@ function download(content, filename, type) {
 }
 
 // Spreadsheet apps run cells that start with these characters as formulas.
-const toCell = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
+const toCell = (value) => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
 
 const exportJson = (session) =>
   download(JSON.stringify(session, null, 2), 'chromasense-results.json', 'application/json');
@@ -1150,13 +1434,21 @@ function countUp(element, target, format) {
 return {burstDots, countUp};
 })();
 M["results-view.js"] = (() => {
-const { misreads, speedByFaintness } = M["analysis.js"];
+const { misreads, speedByFaintness, typingStats, weaknessPercent } = M["analysis.js"];
 const { createFingerprint } = M["fingerprint.js"];
 const { exportCsv, exportJson } = M["export.js"];
 const { burstDots } = M["celebration.js"];
-const { createButton, createElement, reveal } = M["dom.js"];
+const { createButton, createElement, createIcon, reveal } = M["dom.js"];
 
 const toSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
+const toOptionalSeconds = (milliseconds) => Number.isFinite(milliseconds) ? toSeconds(milliseconds) : '—';
+const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
+
+const CONES = [
+  { family: 'protan', label: 'Red weakness', colorVar: '--cone-red' },
+  { family: 'deutan', label: 'Green weakness', colorVar: '--cone-green' },
+  { family: 'tritan', label: 'Blue weakness', colorVar: '--cone-blue' },
+];
 
 function createSwatches(pairs) {
   const list = createElement('ul', '', 'swatches');
@@ -1180,19 +1472,66 @@ function createTypeResult(type) {
   return block;
 }
 
-const WEAKNESS = { protan: 'Red-weak', deutan: 'Green-weak', tritan: 'Blue-weak' };
+function createTrichromacyStatus({ types }) {
+  const isNormal = types.some((type) => type.id === 'normal_trichromacy');
+  const hasResult = types.length > 0;
+  const line = createElement('div', '', `trichromacy-status ${isNormal ? 'is-normal' : 'is-atypical'}`);
+  line.append(createIcon(isNormal ? 'check' : 'alert', 22));
+  const copy = createElement('div');
+  const title = !hasResult ? 'No trichromacy result yet'
+    : isNormal ? 'Normal trichromacy — no color blindness detected' : 'Normal trichromacy not indicated';
+  const detail = !hasResult ? 'A check plate was missed, so this run cannot classify your color vision. Retake the test to get a result.'
+    : isNormal ? 'All three cone types are responding within the typical range.' : 'Review the likely type below, or retake the test if anything feels off.';
+  copy.append(createElement('strong', title), createElement('span', detail));
+  line.append(copy);
+  return line;
+}
 
-function createVerdict({ title, types, scores, flags }) {
-  const confidence = types.length ? scores.map(({ family, probability }) =>
-    createElement('p', `${WEAKNESS[family]}: ${Math.round(probability * 100)}% likely`)) : [];
-  if (confidence.length) confidence.push(createElement('p', 'Model confidence, not a medical probability.', 'muted'));
-  confidence.push(...flags.map((flag) => createElement('p', `${flag}. Consider retaking the test.`, 'warning')));
-  const verdict = createElement('div', '', 'verdict');
+function createConeVisual(scores) {
+  const section = createElement('section', '', 'cone-panel');
+  section.setAttribute('aria-label', 'Red, green, and blue weakness percentages');
+  const visual = createElement('div', '', 'cone-visual');
+  const byFamily = new Map(scores.map((score) => [score.family, score]));
+  section.append(visual);
+  for (const cone of CONES) {
+    const score = byFamily.get(cone.family);
+    const percent = score ? weaknessPercent(score) : 0;
+    const card = createElement('div', '', 'cone-card');
+    card.style.setProperty('--cone', `var(${cone.colorVar})`);
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-label', `${cone.label}: ${percent} percent, ${score?.grade ?? 'unavailable'}`);
+    const ring = createElement('div', '', 'cone-ring');
+    const offset = RING_CIRCUMFERENCE * (1 - percent / 100);
+    ring.innerHTML = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="cone-track" cx="60" cy="60" r="48"/><circle class="cone-fill" cx="60" cy="60" r="48" stroke-dasharray="${RING_CIRCUMFERENCE.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/></svg>`;
+    ring.append(createElement('strong', `${percent}%`));
+    card.append(ring, createElement('span', cone.label, 'cone-name'), createElement('span', score?.grade ?? 'No data', 'cone-grade'));
+    visual.append(card);
+  }
+  section.append(createElement('p', 'Weakness on a 0–100 scale from the faintest color difference you could read. Lower is better.', 'cone-note'));
+  return section;
+}
+
+function createVerdict(summary, onReplay) {
+  const { title, types, scores, flags } = summary;
+  const verdict = createElement('section', '', 'verdict');
+  const eyebrow = createElement('p', '', 'result-eyebrow');
+  eyebrow.append(createIcon('sparkles', 15), createElement('span', 'Your color result'));
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  const disclaimer = createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer');
-  verdict.append(createElement('p', 'Your result', 'muted'), heading, ...confidence, disclaimer, ...types.map(createTypeResult));
+  verdict.append(eyebrow, heading, createConeVisual(scores), createTrichromacyStatus({ types }));
+  if (flags.length) {
+    const warnings = createElement('div', '', 'verdict-flags');
+    warnings.append(...flags.map((flag) => {
+      const warning = createElement('p', '', 'warning');
+      warning.append(createIcon('alert', 18), createElement('span', `${flag}. Consider retaking the test.`));
+      return warning;
+    }));
+    verdict.append(warnings);
+  }
+  verdict.append(...types.map(createTypeResult));
+  verdict.append(createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer'));
+  verdict.append(createButton('Retake test', onReplay, 'button button-primary button-large retake', 'refresh'));
   return verdict;
 }
 
@@ -1201,18 +1540,50 @@ const GROUPS = { protan: 'Red (protan)', deutan: 'Green (deutan)', tritan: 'Blue
 // Lower is better: it is the faintest color difference the player could still read.
 function createScores(scores) {
   return createTable('Your thresholds (lower is better)', ['Group', 'Threshold', 'Reading'],
-    scores.map(({ family, value, grade, isBlind }) => [GROUPS[family], isBlind ? '—' : `${Math.round(value * 100)}%`, grade]));
+    scores.map(({ family, value, grade, isBlind }) => [GROUPS[family], isBlind ? '-' : `${Math.round(value * 100)}%`, grade]));
 }
 
 function createStatistics({ accuracy, total, totalMs }) {
   const grid = createElement('div', '', 'stat-grid');
   const values = [['Accuracy', `${accuracy}%`], ['Plates', total], ['Total time', `${(totalMs / 1000).toFixed(1)} s`]];
   grid.append(...values.map(([label, value], index) => {
-    const stat = createElement('div', label, 'stat');
-    stat.append(createElement('strong', String(value)));
+    const stat = createElement('div', '', 'stat');
+    stat.append(createElement('span', label), createElement('strong', String(value)));
     return reveal(stat, index + 5);
   }));
   return grid;
+}
+
+function createTypingPanel(summary, trials) {
+  const typing = summary.typing ?? typingStats(trials);
+  const panel = createElement('div', '', 'typing-panel');
+  const heading = createElement('h3');
+  heading.append(createIcon('clock', 18), createElement('span', 'Typing and response tracking'));
+  panel.append(heading);
+  const grid = createElement('div', '', 'typing-grid');
+  const speed = Number.isFinite(typing.keysPerSecondMedian) ? `${typing.keysPerSecondMedian.toFixed(1)} keys/s` : '—';
+  const values = [
+    ['First digit (median)', toOptionalSeconds(typing.firstKeyMedianMs)],
+    ['Typing time (median)', toOptionalSeconds(typing.typingMedianMs)],
+    ['Typing speed', speed],
+    ['Answer edits', String(typing.corrected)],
+    ['Fast misses', String(typing.quickMisses)],
+    ['Slow misses', String(typing.slowMisses)],
+  ];
+  grid.append(...values.map(([label, value]) => {
+    const stat = createElement('div', '', 'stat');
+    stat.append(createElement('span', label), createElement('strong', value));
+    return stat;
+  }));
+  const notes = [`${typing.digitAnswers} numeric answer${typing.digitAnswers === 1 ? '' : 's'} tracked locally on this device.`];
+  if (typing.keyboardAnswers || typing.pointerAnswers) notes.push(`Keyboard: ${typing.keyboardAnswers}, on-screen keypad: ${typing.pointerAnswers}.`);
+  if (typing.corrected) notes.push(`You edited ${typing.corrected} answer${typing.corrected === 1 ? '' : 's'} while typing.`);
+  if (typing.quickMisses) notes.push(`${typing.quickMisses} fast incorrect answer${typing.quickMisses === 1 ? '' : 's'} — quick misses can be slips, so check the number before submitting.`);
+  if (typing.slowMisses) notes.push(`${typing.slowMisses} slow incorrect answer${typing.slowMisses === 1 ? '' : 's'} — took 2.5 s or more to type, often a genuinely hard plate rather than a slip.`);
+  if (typing.slowCorrect) notes.push(`${typing.slowCorrect} correct answer${typing.slowCorrect === 1 ? '' : 's'} took 3 s or more to type.`);
+  notes.push('Only timing numbers are saved with this run, in this browser. Nothing is sent to a server.');
+  panel.append(grid, createElement('p', notes.join(' '), 'muted typing-note'));
+  return panel;
 }
 
 function createRow(values, tag) {
@@ -1222,7 +1593,7 @@ function createRow(values, tag) {
 }
 
 function createTable(title, headings, rows) {
-  const section = createElement('div', '', 'details');
+  const section = createElement('div', '', 'detail-block');
   const wrapper = createElement('div', '', 'table-scroll');
   const table = createElement('table');
   wrapper.tabIndex = 0;
@@ -1233,16 +1604,21 @@ function createTable(title, headings, rows) {
 }
 
 const createTrialTable = (trials) => createTable('Every answer',
-  ['#', 'Group', 'Number', 'You said', 'Result', 'Time'],
-  trials.map((trial) => [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
-    trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs)]));
+  ['#', 'Group', 'Number', 'You said', 'Result', 'Time', 'Typing', 'Keys/s', 'Edits'],
+  trials.map((trial) => {
+    const speed = Number.isFinite(trial.typingMs) && trial.typingMs >= 150 && trial.keyCount
+      ? `${(trial.keyCount / (trial.typingMs / 1000)).toFixed(1)}`
+      : '—';
+    return [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
+      trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs), toOptionalSeconds(trial.typingMs), speed, trial.clearCount ?? 0];
+  }));
 
 function createActions(session) {
   const actions = createElement('div', '', 'button-row');
   actions.append(
-    createButton('Export JSON', () => exportJson(session)),
-    createButton('Export CSV', () => exportCsv(session)),
-    createButton('Print report', () => { document.querySelector('.more').open = true; print(); }),
+    createButton('Export JSON', () => exportJson(session), 'button', 'file'),
+    createButton('Export CSV', () => exportCsv(session), 'button', 'file'),
+    createButton('Print report', () => { document.querySelector('.more').open = true; print(); }, 'button', 'print'),
   );
   return actions;
 }
@@ -1250,30 +1626,36 @@ function createActions(session) {
 function createDetails(session, summary) {
   const details = createElement('details', '', 'more');
   const confusions = summary.types.filter((type) => type.common_confusions.length)
-    .map((type) => createElement('p', `${type.name} often confuses: ${type.common_confusions.join(', ')}`));
-  details.append(createElement('summary', 'Scores and answers'), ...confusions,
+    .map((type) => createElement('p', `${type.name} often confuses: ${type.common_confusions.join(', ')}.`, 'muted'));
+  details.append(createElement('summary', 'Scores, typing and every answer'),
+    createTypingPanel(summary, session.trials),
+    ...confusions,
     createScores(summary.scores),
     createTable('Speed on correct answers', ['Plates', 'Typical time', 'Count'], speedByFaintness(session.trials)),
-    createTable('Misread numbers', ['Mix-up', 'Times'], misreads(session.trials)), createStatistics(summary), createTrialTable(session.trials),
+    createTable('Misread numbers', ['Mix-up', 'Times'], misreads(session.trials)),
+    createStatistics(summary),
+    createTrialTable(session.trials),
     createActions(session));
   return details;
 }
 
 function renderResults(container, { session, summary, onReplay }) {
-  const retake = createButton('Retake test', onReplay, 'button button-primary button-large retake');
-  container.replaceChildren(createVerdict(summary), ...(summary.types.length ? [createFingerprint(session, summary)] : []), retake, createDetails(session, summary));
+  const top = createElement('div', '', 'results-top');
+  const verdict = createVerdict(summary, onReplay);
+  top.append(verdict, createFingerprint(session, summary));
+  container.replaceChildren(top, createDetails(session, summary));
   scrollTo(0, 0);
-  burstDots(container.querySelector('.verdict'), ['#fb7185', '#34d399', '#fbbf24']);
-  container.querySelector('#results-title').focus({ preventScroll: true });
+  burstDots(verdict, ['#fb7185', '#34d399', '#fbbf24']);
+  container.querySelector('#results-title')?.focus({ preventScroll: true });
 }
 
 return {renderResults};
 })();
 M["settings-view.js"] = (() => {
 const { DEFAULT_CONFIG } = M["defaults.js"];
+const { icon } = M["icons.js"];
 
 const NUMBER_KEYS = ['countdownSec', 'dotDensity'];
-
 const TOGGLE_FIELDS = [['showTimer', 'Show live timer']];
 
 const segment = (name, legend, options, current) => `
@@ -1281,25 +1663,36 @@ const segment = (name, legend, options, current) => `
     `<label><input type="radio" name="${name}" value="${value}" ${current === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></fieldset>`;
 
 const toggleField = ([key, label], config) => `
-  <label class="field">${label}<input type="checkbox" name="${key}" ${config[key] ? 'checked' : ''}></label>`;
+  <label class="field"><span>${label}</span><input type="checkbox" name="${key}" ${config[key] ? 'checked' : ''}></label>`;
 
 function readForm(form) {
   const numbers = NUMBER_KEYS.map((key) => [key, Number(form.elements[key].value)]);
   const toggles = TOGGLE_FIELDS.map(([key]) => [key, form.elements[key].checked]);
-  return { ...Object.fromEntries([...numbers, ...toggles]), numberMode: form.elements.numberMode.value, plates: Number(form.elements.plates.value) };
+  return {
+    ...Object.fromEntries([...numbers, ...toggles]),
+    numberMode: form.elements.numberMode.value,
+    plates: Number(form.elements.plates.value),
+  };
 }
 
 function createSettingsView(dialog, { getConfig, onSave }) {
   const render = (config) => {
     dialog.innerHTML = `
       <form method="dialog" class="settings">
-        <header><h2 id="settings-title">Settings</h2><button type="button" class="button" data-action="cancel">Close</button></header>
-        ${segment('plates', 'Plates (auto stops at 20 to 44)', [[0, 'Auto'], [20, '20'], [32, '32'], [44, '44']], config.plates)}
+        <header>
+          <h2 id="settings-title">${icon('settings', 22)}<span>Settings</span></h2>
+          <button type="button" class="button button-quiet" data-action="cancel" aria-label="Close settings">${icon('x', 20)}</button>
+        </header>
+        <p class="muted settings-lead">Tune the test for your screen and pace. Changes apply to your next run.</p>
+        ${segment('plates', 'Plates (adaptive stops at 20 to 44)', [[0, 'Auto'], [20, '20'], [32, '32'], [44, '44']], config.plates)}
         ${segment('numberMode', 'Digits', [['mixed', 'Mixed'], ['single', 'One'], ['double', 'Two']], config.numberMode)}
         ${segment('countdownSec', 'Time limit', [[0, 'None'], [5, '5 s'], [10, '10 s'], [20, '20 s']], config.countdownSec)}
         <fieldset><legend>Dot density</legend><input type="range" name="dotDensity" min="350" max="1000" step="50" value="${Number(config.dotDensity)}" aria-label="Dot density"><p class="range-ends"><span>Larger dots</span><span>Smaller dots</span></p></fieldset>
         ${TOGGLE_FIELDS.map((field) => toggleField(field, config)).join('')}
-        <footer><button type="button" class="button" data-action="reset">Reset</button><button type="submit" class="button button-primary">Save</button></footer>
+        <footer>
+          <button type="button" class="button" data-action="reset">${icon('refresh', 18)}<span>Reset defaults</span></button>
+          <button type="submit" class="button button-primary">${icon('check', 18)}<span>Save settings</span></button>
+        </footer>
       </form>`;
   };
 
@@ -1309,7 +1702,12 @@ function createSettingsView(dialog, { getConfig, onSave }) {
     const button = event.target.closest('button[data-action]');
     if (button) actions[button.dataset.action]();
   });
-  dialog.addEventListener('submit', (event) => onSave({ ...getConfig(), ...readForm(event.target) }));
+  dialog.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const next = { ...getConfig(), ...readForm(event.target) };
+    dialog.close();
+    onSave(next);
+  });
 
   return { open: () => { render(getConfig()); dialog.showModal(); } };
 }
@@ -1322,7 +1720,7 @@ const { pickDigit } = M["adaptive.js"];
 const { faintness, rescore, summarize } = M["analysis.js"];
 const { generatePlate } = M["generator.js"];
 const { newSeed, seeded } = M["random.js"];
-const { loadConfig, saveConfig, saveRun } = M["storage.js"];
+const { getProfileId, loadConfig, saveConfig, saveRun } = M["storage.js"];
 const { createTimer } = M["timer.js"];
 const { createKeypadView } = M["keypad-view.js"];
 const { createPlateView } = M["plate-view.js"];
@@ -1331,9 +1729,16 @@ const { createTeaser } = M["teaser.js"];
 const { renderResults } = M["results-view.js"];
 const { createSettingsView } = M["settings-view.js"];
 
-const ANALYZING_MS = 1600;
-const SCREENS = ['home', 'test', 'analyzing', 'results'];
+const ANALYZING_MS = 1400;
+const PREPARING_MS = 600;
+const MIN_LOADING_MS = 420;
+const SCREENS = ['home', 'test', 'loading', 'analyzing', 'results'];
+const ALGORITHM = '2.0';
+const RUN_KEY = 'chromasense_run';
 const byId = (id) => document.getElementById(id);
+const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const afterPaint = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let config = loadConfig();
 let session;
@@ -1341,18 +1746,19 @@ let trials = [];
 let current = null;
 let activeScreen = 'home';
 let analyzingTimeout = 0;
+let startToken = 0;
 let meta;
 let random;
-const ALGORITHM = '2.0';
-const RUN_KEY = 'chromasense_run';
 let previous = null;
+let savedRun = null;
+
 const store = (value) => {
   try { value ? localStorage.setItem(RUN_KEY, JSON.stringify(value)) : localStorage.removeItem(RUN_KEY); } catch { /* storage off */ }
 };
 
 const plateView = createPlateView(byId('plate-frame'), byId('plate-canvas'));
 const heroView = createPlateView(byId('hero-frame'), byId('hero-canvas'));
-const playTeaser = createTeaser(heroView, byId('choices'), byId('home-title'), byId('teaser-text'), () => config.dotDensity);
+const playTeaser = createTeaser(heroView, byId('choices'), byId('teaser-title'), byId('teaser-text'), () => config.dotDensity);
 const settingsView = createSettingsView(byId('settings-dialog'), {
   getConfig: () => config,
   onSave: applyConfig,
@@ -1374,33 +1780,111 @@ function showScreen(name) {
   activeScreen = name;
   for (const screen of SCREENS) byId(`${screen}-screen`).hidden = screen !== name;
   const isTesting = name === 'test';
-  document.body.classList.toggle('test-active', isTesting);
+  const isBusy = isTesting || name === 'loading' || name === 'analyzing';
+  document.body.classList.toggle('test-active', isBusy);
+  document.body.classList.toggle('test-only', isTesting);
   byId('trial-badge').hidden = !isTesting;
   byId('trial-progress').hidden = !isTesting;
 }
 
+function showLoader(title, text) {
+  byId('loading-title').textContent = title;
+  byId('loading-text').textContent = text;
+  showScreen('loading');
+}
+
+async function waitForTestFonts() {
+  if (!document.fonts?.load) return;
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load('700 100px "Google Sans Rounded"'),
+        document.fonts.load('400 16px "Google Sans Rounded"'),
+      ]),
+      wait(1600),
+    ]);
+  } catch { /* fall back to system fonts if a font fails */ }
+}
+
+function updateResumeButton() {
+  const button = byId('resume-test');
+  const hasSaved = Boolean(savedRun?.trials?.length);
+  button.hidden = !hasSaved;
+  if (hasSaved) button.querySelector('span:last-child').textContent = `Resume test · plate ${savedRun.trials.length + 1}`;
+}
+
 function goHome() {
+  startToken += 1;
   byId('undo').disabled = true;
   timer.stop();
   clearTimeout(analyzingTimeout);
   current = null;
   byId('test-length').textContent = `${config.plates || '20 to 44'} plates, about ${config.plates ? Math.ceil(config.plates / 15) : '2 to 3'} min. No sign-up.`;
+  updateResumeButton();
   renderHistory(byId('history'), byId('best'), openRun);
   showScreen('home');
 }
 
-function startTest() {
-  const seed = newSeed();
-  random = seeded(seed);
-  meta = { algorithm: ALGORITHM, seed, pauses: 0, tabSwitches: 0, screenCheck: byId('screen-check').checked,
-    screen: { width: screen.width, height: screen.height, pixelRatio: devicePixelRatio }, browser: navigator.userAgent };
+function firstTrialData(nextSession, randomSource) {
+  const step = nextStep(nextSession, randomSource);
+  if (!step) return null;
+  const digit = pickDigit(null, config.numberMode, randomSource);
+  const seed = Math.floor(randomSource() * 4294967296);
+  const dots = generatePlate({ digit, ...step, dotDensity: config.dotDensity, seed });
+  return { step, digit, seed, dots };
+}
+
+async function prepareStart() {
+  const token = ++startToken;
+  store(null);
+  savedRun = null;
+  updateResumeButton();
+  showLoader('Preparing your test', 'Loading fonts and building your first plate on this device.');
+  try {
+    await afterPaint();
+    const delay = prefersReducedMotion() ? 0 : PREPARING_MS;
+    await Promise.all([waitForTestFonts(), wait(delay)]);
+    if (token !== startToken || activeScreen !== 'loading') return;
+    const seed = newSeed();
+    const randomSource = seeded(seed);
+    const nextSession = createSession(config.plates);
+    const firstTrial = firstTrialData(nextSession, randomSource);
+    if (!firstTrial) throw new Error('The test could not create its first plate.');
+    await afterPaint();
+    if (token !== startToken || activeScreen !== 'loading') return;
+    startTest({ seed, random: randomSource, session: nextSession, firstTrial });
+  } catch (error) {
+    console.error('Could not prepare the test.', error);
+    if (token === startToken) {
+      goHome();
+      byId('test-length').textContent = 'Something went wrong while preparing the test. Please try again.';
+    }
+  }
+}
+
+function startTest(prepared) {
+  timer.stop();
+  clearTimeout(analyzingTimeout);
+  const seed = prepared?.seed ?? newSeed();
+  random = prepared?.random ?? seeded(seed);
+  meta = {
+    algorithm: ALGORITHM,
+    seed,
+    pauses: 0,
+    tabSwitches: 0,
+    screenCheck: byId('screen-check').checked,
+    screen: { width: screen.width, height: screen.height, pixelRatio: devicePixelRatio },
+    browser: navigator.userAgent,
+    profileId: getProfileId(),
+    typingTracked: true,
+  };
   keypad.takeClears();
-  session = createSession(config.plates);
+  session = prepared?.session ?? createSession(config.plates);
   trials = [];
   previous = null;
   current = null;
   showScreen('test');
-  startTrial();
+  startTrial(prepared?.firstTrial);
 }
 
 function showProgress() {
@@ -1408,21 +1892,27 @@ function showProgress() {
   byId('trial-progress').value = trials.length / session.plates;
 }
 
-function startTrial() {
-  byId('undo').disabled = !previous;
+function nextTrialData() {
   const step = nextStep(session, random);
-  if (!step) return finishTest('Completed');
+  if (!step) return null;
   const digit = pickDigit(current?.digit ?? null, config.numberMode, random);
-  keypad.reset();
   const seed = Math.floor(random() * 4294967296);
-  current = { step, digit, seed };
+  const dots = generatePlate({ digit, ...step, dotDensity: config.dotDensity, seed });
+  return { step, digit, seed, dots };
+}
+
+function startTrial(prepared) {
+  byId('undo').disabled = !previous;
+  const next = prepared ?? nextTrialData();
+  if (!next) return finishTest('Completed');
+  current = next;
+  keypad.reset();
   showProgress();
   byId('elapsed-label').hidden = !config.showTimer;
   byId('countdown-label').hidden = !config.countdownSec;
-  const dots = generatePlate({ digit, ...step, dotDensity: config.dotDensity, seed });
   showTime(0, config.countdownSec * 1000);
   const trial = current;
-  plateView.show({ dots }, () => startClock(trial));
+  plateView.show({ dots: current.dots }, () => startClock(trial));
 }
 
 // The clock starts only once the plate is fully drawn, so animation never counts against the player.
@@ -1432,8 +1922,9 @@ function startClock(trial) {
   timer.start(config.countdownSec * 1000);
 }
 
-function createTrial(answer, typedAtMs) {
+function createTrial(answer, stats = {}) {
   const { step, digit } = current;
+  const firstKeyMs = Number.isFinite(stats.firstKeyMs) ? Math.max(0, Math.round(stats.firstKeyMs)) : null;
   return {
     trialNumber: trials.length + 1,
     family: step.family,
@@ -1441,20 +1932,26 @@ function createTrial(answer, typedAtMs) {
     digit,
     answer,
     correct: answer === String(digit),
-    reactionMs: Math.max(80, Math.round(typedAtMs ?? timer.elapsed())),
+    reactionMs: Math.max(80, Math.round(firstKeyMs ?? timer.elapsed())),
+    firstKeyMs,
+    lastKeyMs: Number.isFinite(stats.lastKeyMs) ? Math.max(0, Math.round(stats.lastKeyMs)) : null,
+    typingMs: Number.isFinite(stats.typingMs) ? Math.max(0, Math.round(stats.typingMs)) : null,
+    keyCount: Math.max(0, stats.keyCount ?? 0),
+    inputMethod: stats.inputMethod ?? null,
     clearCount: keypad.takeClears(),
     plateSeed: current.seed,
     timestamp: new Date().toISOString(),
   };
 }
 
-function submitAnswer(answer, typedAtMs) {
+function submitAnswer(answer, stats = {}) {
   if (!current?.isReady || activeScreen !== 'test') return;
   current.isReady = false;
   current.isAnswered = true;
   timer.stop();
   keypad.flash(answer);
-  const trial = createTrial(answer, typedAtMs);
+  keypad.reset();
+  const trial = createTrial(answer, stats);
   trials.push(trial);
   previous = structuredClone(session);
   navigator.vibrate?.(10);
@@ -1469,9 +1966,15 @@ function advance(answered) {
   if (current === answered) startTrial();
 }
 
-function openRun(run) {
+async function openRun(run) {
+  const token = ++startToken;
   timer.stop();
+  clearTimeout(analyzingTimeout);
   current = null;
+  showLoader('Loading your result', 'Recomputing thresholds from your saved answers on this device.');
+  await afterPaint();
+  await wait(prefersReducedMotion() ? 0 : MIN_LOADING_MS);
+  if (token !== startToken || activeScreen !== 'loading') return;
   showResults({ ...run, staircase: rescore(run.trials) });
 }
 
@@ -1481,9 +1984,11 @@ function showResults(report) {
   renderResults(byId('results-screen'), { session: report, summary, onReplay: openStart });
   const target = location.hash.match(/^#beat=(\d+)-(\d+)-(\d+)$/);
   if (target && summary.types.length) {
-    const theirs = target.slice(1).reduce((sum, v) => sum + Math.min(100, Number(v)), 0) / 300;
+    const theirs = target.slice(1).reduce((sum, value) => sum + Math.min(100, Number(value)), 0) / 300;
+    const didWin = faintness(summary) < theirs;
     const line = document.createElement('p');
-    line.textContent = faintness(summary) < theirs ? 'You beat the challenge.' : 'The challenger read fainter colors this time.';
+    line.className = `challenge-result${didWin ? '' : ' is-loss'}`;
+    line.textContent = didWin ? 'You beat the challenge.' : 'The challenger read fainter colors this time.';
     byId('results-screen').prepend(line);
   }
 }
@@ -1491,12 +1996,13 @@ function showResults(report) {
 function finishTest(stopReason) {
   if (!trials.length) return;
   store(null);
+  savedRun = null;
   timer.stop();
   current = null;
   const report = { finishedAt: new Date().toISOString(), stopReason, config, trials, staircase: session, meta };
   saveRun(report).catch(() => console.warn('History could not be saved.'));
   showScreen('analyzing');
-  const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ANALYZING_MS;
+  const delay = prefersReducedMotion() ? 0 : ANALYZING_MS;
   analyzingTimeout = setTimeout(showResults, delay, report);
 }
 
@@ -1516,50 +2022,84 @@ function undo() {
   startTrial();
 }
 
-function resumeSaved() {
+function readSavedRun() {
   try {
     const saved = JSON.parse(localStorage.getItem(RUN_KEY));
-    if (!saved?.trials.length) return false;
-    ({ config, meta, trials, session } = saved);
-    random = seeded(meta.seed + trials.length);
-    showScreen('test');
-    startTrial();
+    if (!saved?.trials?.length || !saved.session || !saved.meta) return false;
+    savedRun = saved;
     return true;
   } catch {
     return false;
   }
 }
 
+async function resumeSaved() {
+  if (!savedRun) return;
+  const run = savedRun;
+  const token = ++startToken;
+  showLoader('Resuming your test', `Rebuilding plate ${run.trials.length + 1} from your saved answers.`);
+  await afterPaint();
+  const delay = prefersReducedMotion() ? 0 : MIN_LOADING_MS;
+  await Promise.all([waitForTestFonts(), wait(delay)]);
+  if (token !== startToken || activeScreen !== 'loading') return;
+  ({ config, meta, trials, session } = run);
+  meta.profileId ||= getProfileId();
+  random = seeded(meta.seed + trials.length);
+  savedRun = null;
+  current = null;
+  previous = null;
+  keypad.takeClears();
+  showScreen('test');
+  startTrial();
+}
+
 function applyConfig(nextConfig) {
   config = nextConfig;
   saveConfig(config);
   goHome();
-  playTeaser();
+  scheduleTeaser();
 }
 
 function resumeTest() {
   if (current && !current.isAnswered && !document.hidden && !byId('settings-dialog').open) startTrial();
 }
 
+function scheduleTeaser() {
+  const start = () => {
+    if (activeScreen !== 'home') return;
+    const fontReady = document.fonts?.load ? document.fonts.load('700 100px "Google Sans Rounded"') : Promise.resolve();
+    Promise.race([fontReady, wait(900)]).catch(() => {}).then(() => {
+      requestAnimationFrame(() => { if (activeScreen === 'home') playTeaser(); });
+    });
+  };
+  // Let the base page paint and respond first; the demo plate is a nice-to-have.
+  if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
+  else setTimeout(start, 220);
+}
+
 byId('start-test').addEventListener('click', openStart);
-byId('start-dialog').addEventListener('close', (event) => { if (event.target.returnValue === 'go') startTest(); });
+byId('resume-test').addEventListener('click', resumeSaved);
+byId('start-dialog').addEventListener('close', (event) => { if (event.target.returnValue === 'go') prepareStart(); });
 byId('undo').addEventListener('click', undo);
-byId('go-home').addEventListener('click', () => { store(null); goHome(); });
-byId('open-settings').addEventListener('click', () => { timer.stop(); if (activeScreen === 'test') meta.pauses += 1; settingsView.open(); });
+byId('go-home').addEventListener('click', () => { store(null); savedRun = null; goHome(); });
+byId('open-settings').addEventListener('click', () => { timer.stop(); if (activeScreen === 'test' && meta) meta.pauses += 1; settingsView.open(); });
 byId('finish-early').addEventListener('click', () => finishTest('Finished manually'));
 byId('settings-dialog').addEventListener('close', resumeTest);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return resumeTest();
   timer.stop();
-  if (activeScreen === 'test') meta.tabSwitches += 1;
+  if (activeScreen === 'test' && meta) meta.tabSwitches += 1;
 });
-await document.fonts.load('700 100px "Google Sans Rounded"').catch(() => {});
-if (!resumeSaved()) {
-  goHome();
-  playTeaser();
-}
+
+readSavedRun();
+goHome();
+scheduleTeaser();
 if (location.hash.startsWith('#beat=')) byId('test-length').textContent = 'A friend challenged you. Read fainter colors than they did.';
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.SINGLE_FILE) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.SINGLE_FILE) {
+  const register = () => navigator.serviceWorker.register('sw.js').then((registration) => registration.update?.()).catch(() => {});
+  if ('requestIdleCallback' in window) requestIdleCallback(register, { timeout: 3000 });
+  else setTimeout(register, 1500);
+}
 
 return {};
 })();

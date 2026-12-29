@@ -2,6 +2,34 @@
 
 ---
 
+## [ v0.1.0 ]
+
+**⬩ whats new**
+
+- two-stage loading screens with deferred test preparation and resume support
+- results page with likely type, rgb weakness rings and trichromacy status
+- redesigned shareable color fingerprint png and svg with branding and test link
+- local typing speed, fast-slip, slow-miss and anonymous profile tracking
+- svg icons across controls and refreshed responsive layout
+- rewritten readme with google sans rounded ofl credits
+
+**⬩ bug fixes**
+
+- modular and single-file animation parity through shared build
+- local history loader and deferred service worker registration
+
+**⬩ refactor**
+
+- convert google sans rounded fonts to compact woff2 subsets
+- defer home teaser and font loading until idle or start
+
+**⬩ why**
+
+- initial load spent time on prerequisites before showing the page
+- results needed clearer likely-type reporting, sharing and privacy-conscious tracking
+
+---
+
 ## [ v0.0.4 ]
 
 **⬩ ui**

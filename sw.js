@@ -1,5 +1,14 @@
-const CACHE = 'chromasense-4';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'assets/fonts/gsr-bold.woff', 'assets/fonts/gsr-medium.woff', 'assets/fonts/gsr-regular.woff', 'assets/icons/favicon.svg', 'css/base.css', 'css/controls.css', 'css/home.css', 'css/layout.css', 'css/motion.css', 'css/plate.css', 'css/results.css', 'css/tokens.css', 'js/config/cvd-types.js', 'js/config/defaults.js', 'js/core/adaptive.js', 'js/core/analysis.js', 'js/core/color.js', 'js/core/export.js', 'js/core/generator.js', 'js/core/packing.js', 'js/core/random.js', 'js/core/staircase.js', 'js/core/storage.js', 'js/core/timer.js', 'js/app.bundle.js', 'js/main.js', 'js/ui/celebration.js', 'js/ui/dom.js', 'js/ui/fingerprint.js', 'js/ui/history-view.js', 'js/ui/keypad-view.js', 'js/ui/motion.js', 'js/ui/plate-view.js', 'js/ui/results-view.js', 'js/ui/settings-view.js', 'js/ui/teaser.js'];
+const CACHE = 'chromasense-5';
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest',
+  'assets/fonts/gsr-bold.woff2', 'assets/fonts/gsr-medium.woff2', 'assets/fonts/gsr-regular.woff2',
+  'assets/icons/favicon.svg',
+  'css/base.css', 'css/controls.css', 'css/home.css', 'css/layout.css', 'css/motion.css', 'css/plate.css', 'css/results.css', 'css/tokens.css',
+  'js/app.bundle.js',
+];
 self.addEventListener('install', (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES))));
+self.addEventListener('activate', (event) => event.waitUntil(
+  caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))),
+));
 // Network first, so updates show up; the cache covers offline use.
 self.addEventListener('fetch', (event) => event.respondWith(fetch(event.request).catch(() => caches.match(event.request))));

@@ -1,25 +1,80 @@
-@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-regular.woff") format("woff"); font-weight: 100 400; font-display: swap; }
-@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-medium.woff") format("woff"); font-weight: 500 600; font-display: swap; }
-@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-bold.woff") format("woff"); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-medium.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-bold.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; }
 :root {
+  color-scheme: light;
+  --font-family: "Google Sans Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-bg: #f7f6f2;
   --color-surface: #ffffff;
-  --color-raised: #f4f4f6;
-  --color-overlay: #e4e4e9;
-  --color-border: #85858f;
+  --color-raised: #f1f0ec;
+  --color-overlay: #e5e3dd;
+  --color-border: #c8c5bd;
+  --color-border-strong: #84817a;
   --color-text: #18181b;
-  --color-muted: #55555f;
+  --color-muted: #5b5a63;
   --color-accent: #047857;
+  --color-accent-strong: #065f46;
+  --color-accent-soft: #e6f5ef;
   --color-on-accent: #ffffff;
-  --color-warning: #92400e;
+  --color-warning: #9a3412;
+  --color-warning-soft: #fff3e4;
+  --color-warning-border: #f6c99b;
   --color-danger: #be123c;
+  --color-ok-bg: #ecfdf5;
+  --color-ok-border: #a7f3d0;
+  --color-ok-text: #065f46;
+  --color-ring: #e8e6e1;
+  --cone-red: #be123c;
+  --cone-green: #047857;
+  --cone-blue: #1d4ed8;
+  --brand-pink: #fb7185;
+  --brand-green: #047857;
+  --brand-amber: #f59e0b;
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
   --space-4: 32px;
-  --radius: 8px;
+  --space-5: 48px;
+  --space-6: 64px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(24 24 27 / 0.05), 0 10px 28px -18px rgb(24 24 27 / 0.22);
+  --shadow-md: 0 2px 6px rgb(24 24 27 / 0.05), 0 28px 60px -32px rgb(24 24 27 / 0.38);
   --touch-size: 48px;
-  --font-family: "Google Sans Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --max-width: 1120px;
 }
 @media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --color-surface: #121216; --color-raised: #1f1f26; --color-overlay: #32323c; --color-border: #6d6d78; --color-text: #f4f4f6; --color-muted: #b4b4bf; --color-accent: #34d399; --color-on-accent: #04130d; --color-warning: #fbbf24; }
+  :root {
+    color-scheme: dark;
+    --color-bg: #0f1014;
+    --color-surface: #181a20;
+    --color-raised: #22252e;
+    --color-overlay: #2f333f;
+    --color-border: #454a59;
+    --color-border-strong: #767c8e;
+    --color-text: #f5f4ef;
+    --color-muted: #b4b6c2;
+    --color-accent: #34d399;
+    --color-accent-strong: #6ee7b7;
+    --color-accent-soft: #103128;
+    --color-on-accent: #04130d;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #33240d;
+    --color-warning-border: #6b4a16;
+    --color-danger: #fb7185;
+    --color-ok-bg: #0e2b22;
+    --color-ok-border: #1f5f4b;
+    --color-ok-text: #6ee7b7;
+    --color-ring: #2b2f3b;
+    --cone-red: #fb7185;
+    --cone-green: #34d399;
+    --cone-blue: #60a5fa;
+    --brand-pink: #fb7185;
+    --brand-green: #34d399;
+    --brand-amber: #fbbf24;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 30px -20px rgb(0 0 0 / 0.7);
+    --shadow-md: 0 2px 8px rgb(0 0 0 / 0.35), 0 30px 70px -34px rgb(0 0 0 / 0.85);
+  }
 }

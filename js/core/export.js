@@ -1,4 +1,4 @@
-const CSV_COLUMNS = ['trialNumber', 'axisName', 'family', 'level', 'digit', 'answer', 'correct', 'reactionMs', 'clearCount', 'plateSeed', 'timestamp'];
+const CSV_COLUMNS = ['trialNumber', 'axisName', 'family', 'level', 'digit', 'answer', 'correct', 'reactionMs', 'firstKeyMs', 'typingMs', 'keyCount', 'inputMethod', 'clearCount', 'plateSeed', 'timestamp'];
 
 function download(content, filename, type) {
   const link = document.createElement('a');
@@ -9,7 +9,7 @@ function download(content, filename, type) {
 }
 
 // Spreadsheet apps run cells that start with these characters as formulas.
-const toCell = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
+const toCell = (value) => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
 
 export const exportJson = (session) =>
   download(JSON.stringify(session, null, 2), 'chromasense-results.json', 'application/json');

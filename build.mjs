@@ -7,6 +7,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const done = new Set();
 const out = [];
 const uri = (path, kind) => `data:${kind};base64,${readFileSync(path).toString('base64')}`;
+const fontKind = 'font/woff2';
 
 function add(path) {
   if (done.has(path)) return;
@@ -28,7 +29,7 @@ add(resolve(root, 'js/main.js'));
 let html = readFileSync(resolve(root, 'index.html'), 'utf8');
 html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, href) => {
   let text = readFileSync(resolve(root, href), 'utf8');
-  text = text.replace(/url\("\.\.\/([^"]+)"\)/g, (_, asset) => `url("${uri(resolve(root, asset), 'font/woff')}")`);
+  text = text.replace(/url\("\.\.\/([^"]+)"\)/g, (_, asset) => `url("${uri(resolve(root, asset), fontKind)}")`);
   return `<style>\n${text}</style>`;
 });
 html = html.replace(/\s*<script>if \(location.*?<\/script>/g, '');

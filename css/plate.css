@@ -1,12 +1,48 @@
-.test { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.stage { flex: 1; min-height: 240px; display: flex; flex-direction: column; gap: var(--space-1); }
-.status-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); }
-.pill { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); background: var(--color-raised); border-radius: var(--radius); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.test {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: 2px var(--space-2);
+}
+.stage { flex: 1; min-height: 240px; display: flex; flex-direction: column; gap: 8px; }
+.status-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; max-width: 600px; margin-inline: auto; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--color-overlay);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pill:empty { visibility: hidden; }
+.pill-countdown { color: var(--color-warning); border-color: var(--color-warning-border); background: var(--color-warning-soft); }
 .plate-frame { flex: 1; min-height: 0; position: relative; }
-#plate-canvas { position: absolute; inset: 0; margin: auto; }
+#plate-canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(24 24 27 / 0.05), 0 24px 54px -30px rgb(24 24 27 / 0.45);
+}
 
-@media (min-width: 640px) and (orientation: landscape) {
-  .test { flex-direction: row; align-items: stretch; gap: var(--space-3); }
-  .stage { min-height: 200px; }
-  .answer-panel { width: min(360px, 45%); align-self: center; }
+@media (min-width: 900px) and (min-height: 520px) {
+  .test {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(24px, 5vw, 64px);
+    padding-block: var(--space-1) var(--space-3);
+  }
+  .stage { flex: 1; align-self: stretch; max-height: 640px; }
+  .stage .status-row { max-width: none; }
+  .test .answer-panel { flex: none; width: min(380px, 40vw); align-self: center; }
 }

@@ -11,7 +11,8 @@ export function createTeaser(view, choices, title, text, getDensity) {
     if (round === ROUNDS.length) {
       title.textContent = `You read ${hits} of ${round}`;
       text.textContent = 'The full test finds your faintest color.';
-      return choices.replaceChildren(createButton('Play again', () => { round = hits = 0; play(); }));
+      const again = createButton('Play again', () => { round = hits = 0; play(); }, 'button button-primary');
+      return choices.replaceChildren(again);
     }
     const [family, level] = ROUNDS[round];
     const digit = pickDigit(null, 'single');

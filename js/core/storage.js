@@ -1,6 +1,20 @@
 import { DEFAULT_CONFIG } from '../config/defaults.js';
 
 const STORAGE_KEY = 'chromasense_config_v5';
+const PROFILE_KEY = 'chromasense_profile_id';
+
+// A random local id, never sent anywhere. It lets saved runs be grouped without an account.
+export function getProfileId() {
+  try {
+    const existing = localStorage.getItem(PROFILE_KEY);
+    if (existing) return existing;
+    const id = crypto.randomUUID?.() ?? `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(PROFILE_KEY, id);
+    return id;
+  } catch {
+    return null;
+  }
+}
 
 export function loadConfig() {
   const config = structuredClone(DEFAULT_CONFIG);
