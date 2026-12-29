@@ -279,9 +279,6 @@ th, td { padding: var(--space-1); text-align: left; border-bottom: 1px solid var
   </header>
 
   <main>
-    <p class="notice" id="file-notice" hidden>
-      Browsers block modules on file://. Run <code>python -m http.server</code> in this folder, then open http://localhost:8000.
-    </p>
 
     <section class="screen home" id="home-screen" aria-labelledby="home-title">
       <h2 id="home-title">What number is this?</h2>
@@ -338,7 +335,8 @@ th, td { padding: var(--space-1); text-align: left; border-bottom: 1px solid var
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title"></dialog>
 
-  <script type="module">
+  
+<script type="module">
 window.SINGLE_FILE = true;
 const M = {};
 M["staircase.js"] = (() => {
@@ -1445,7 +1443,7 @@ function download(content, filename, type) {
 }
 
 // Spreadsheet apps run cells that start with these characters as formulas.
-const toCell = (value) => `"${String(value).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
+const toCell = (value) => `"${String(value).replace(/^[=+\-@]/, "'</body>").replaceAll('"', '""')}"`;
 
 const exportJson = (session) =>
   download(JSON.stringify(session, null, 2), 'chromasense-results.json', 'application/json');

@@ -2,6 +2,22 @@
 
 ---
 
+## [ v0.0.3d ]
+
+**⬩ bug fixes**
+
+- load bundled script so index works from file
+
+**⬩ refactor**
+
+- replace python build script with node
+
+**⬩ why**
+
+- single-file build worked while modules failed
+
+---
+
 ## [ v0.0.2d ]
 
 **⬩ refactor**

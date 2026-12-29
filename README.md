@@ -4,9 +4,9 @@ Adaptive color plate game. Not a color-blindness diagnosis.
 
 ## Run
 
-    python -m http.server
+Open `index.html`, or host the folder (GitHub Pages works).
 
-Open http://localhost:8000, or open the single-file build directly.
+After editing anything in `js/`, run `npm run build` to update `js/app.bundle.js` and the single-file build.
 
 Keys: 0-9 type, Enter submit, Backspace clear, U unsure, N nothing.
 
@@ -19,3 +19,4 @@ Adaptive staircase along protan, deutan and tritan confusion lines with random d
 ## Develop
 
     npm test          # simulated players
+    npm run build     # rebuild the bundle and single-file version

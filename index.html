@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>ChromaSense: find your hardest colors</title>
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
+  <script>if (location.protocol !== "file:") document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest">');</script>
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
@@ -27,9 +27,6 @@
   </header>
 
   <main>
-    <p class="notice" id="file-notice" hidden>
-      Browsers block modules on file://. Run <code>python -m http.server</code> in this folder, then open http://localhost:8000.
-    </p>
 
     <section class="screen home" id="home-screen" aria-labelledby="home-title">
       <h2 id="home-title">What number is this?</h2>
@@ -86,9 +83,6 @@
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title"></dialog>
 
-  <script>
-    if (location.protocol === "file:") document.getElementById("file-notice").hidden = false;
-  </script>
-  <script type="module" src="js/main.js"></script>
+  <script defer src="js/app.bundle.js"></script>
 </body>
 </html>
