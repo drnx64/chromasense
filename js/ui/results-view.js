@@ -1,71 +1,50 @@
 import { exportCsv, exportJson } from '../core/export.js';
-import { namePair } from '../core/color-names.js';
-import { burstDots, countUp } from './celebration.js';
-import { createTypeGuide } from './types-view.js';
+import { burstDots } from './celebration.js';
 import { createButton, createElement, reveal } from './dom.js';
 
 const toSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function createPairPreview({ fgColor, bgColor }) {
-  const preview = createElement('div', '', 'pair-preview');
-  preview.setAttribute('aria-hidden', 'true');
-  for (const color of [bgColor, fgColor]) {
-    const dot = createElement('i');
-    dot.style.background = color;
-    preview.append(dot);
+function createSwatches(pairs) {
+  const list = createElement('ul', '', 'swatches');
+  list.append(...pairs.map(({ figure, background, label }) => {
+    const swatch = createElement('i');
+    swatch.style.background = `radial-gradient(circle, ${figure} 0 45%, ${background} 47%)`;
+    swatch.setAttribute('aria-hidden', 'true');
+    const item = createElement('li');
+    item.append(swatch, createElement('span', label));
+    return item;
+  }));
+  return list;
+}
+
+function createTypeResult(type) {
+  const block = createElement('article', '', 'type-result');
+  block.append(createElement('h3', type.name), createElement('p', type.description));
+  if (type.example_plate_pairs.length) {
+    block.append(createElement('h4', 'Colors for this type'), createSwatches(type.example_plate_pairs));
   }
-  return preview;
+  if (type.common_confusions.length) {
+    block.append(createElement('h4', 'Often confused'), createElement('p', type.common_confusions.join(', ')));
+  }
+  return block;
 }
 
-function describeVerdict({ hasWeakColor, colors: [hardest] }) {
-  if (!hasWeakColor) return ['No clear weak color', 'You read every color pair quickly and correctly. The three slowest are below.'];
-  const evidence = `You missed ${hardest.missed} of ${plural(hardest.seen, 'plate')} and averaged ${toSeconds(hardest.averageMs)}.`;
-  const caution = hardest.seen < 3 ? ' That is very few plates, so retake to confirm.' : '';
-  return [hardest.name, evidence + caution];
-}
-
-function createVerdict(summary) {
-  const [title, description] = describeVerdict(summary);
+function createVerdict({ title, types }) {
   const verdict = createElement('div', '', 'verdict');
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  if (summary.hasWeakColor) {
-    verdict.append(createPairPreview(summary.colors[0]), createElement('p', 'Your hardest colors were', 'muted'));
-  }
-  verdict.append(heading, createElement('p', description),
-    createElement('p', 'A game result, not a color blindness diagnosis. See an eye care professional to check.', 'muted'));
+  const disclaimer = createElement('p',
+    'This is a screening game, not a diagnosis. Screens show color differently and this test can be wrong. Please see an eye doctor for a proper color vision test.',
+    'warning');
+  verdict.append(createElement('p', 'Your result', 'muted'), heading, disclaimer, ...types.map(createTypeResult));
   return verdict;
 }
 
-function createCountedTime(milliseconds) {
-  const time = createElement('span', toSeconds(milliseconds), 'rank-time');
-  countUp(time, milliseconds, toSeconds);
-  return time;
-}
-
-function createRankCard(color, rank, slowestMs) {
-  const card = createElement('li', '', 'rank-card');
-  const bar = createElement('div', '', 'bar');
-  bar.style.width = `${(color.averageMs / slowestMs) * 100}%`;
-  card.append(
-    createPairPreview(color),
-    createElement('h3', `${rank}. ${color.name}`),
-    createCountedTime(color.averageMs),
-    createElement('p', `average per plate · ${toSeconds(color.totalMs)} total`),
-    createElement('p', `${color.seen - color.missed} of ${color.seen} correct`),
-    bar,
-  );
-  return reveal(card, rank + 1);
-}
-
-function createPodium(colors) {
-  const top = colors.slice(0, 3);
-  const slowest = Math.max(...top.map((color) => color.averageMs));
-  const list = createElement('ol', '', 'podium');
-  list.append(...top.map((color, index) => createRankCard(color, index + 1, slowest)));
-  return list;
+function createScores({ redGreen, blueYellow }) {
+  const rows = [['Red-green plates', redGreen], ['Blue-yellow plates', blueYellow]];
+  return createTable('Your score', ['Group', 'Correct'],
+    rows.map(([name, { seen, missed }]) => [name, `${seen - missed} of ${seen}`]));
 }
 
 function createStatistics({ accuracy, total, totalMs }) {
@@ -96,13 +75,9 @@ function createTable(title, headings, rows) {
   return reveal(section, 8);
 }
 
-const createColorTable = (colors) => createTable('All colors, hardest first',
-  ['Colors', 'Correct', 'Average', 'Total'],
-  colors.map((color) => [color.name, `${color.seen - color.missed}/${color.seen}`, toSeconds(color.averageMs), toSeconds(color.totalMs)]));
-
 const createTrialTable = (trials) => createTable('Every answer',
   ['#', 'Colors', 'Number', 'You said', 'Result', 'Time'],
-  trials.map((trial) => [trial.trialNumber, namePair(trial.fgColor, trial.bgColor), trial.digit, trial.answer,
+  trials.map((trial) => [trial.trialNumber, trial.axisName, trial.digit, trial.answer,
     trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs)]));
 
 function createActions(session, onReplay) {
@@ -117,13 +92,10 @@ function createActions(session, onReplay) {
 
 export function renderResults(container, { session, summary, onReplay }) {
   container.replaceChildren(
-    createVerdict(summary), createPodium(summary.colors), createStatistics(summary),
-    createActions(session, onReplay),
-    createTypeGuide(),
-    createColorTable(summary.colors), createTrialTable(session.trials),
+    createVerdict(summary), createScores(summary.scores), createStatistics(summary),
+    createActions(session, onReplay), createTrialTable(session.trials),
   );
   scrollTo(0, 0);
-  const podiumColors = summary.colors.slice(0, 3).flatMap((color) => [color.fgColor, color.bgColor]);
-  burstDots(container.querySelector('.verdict'), podiumColors);
+  burstDots(container.querySelector('.verdict'), session.trials.flatMap((trial) => [trial.fgColor, trial.bgColor]).slice(0, 6));
   container.querySelector('#results-title').focus({ preventScroll: true });
 }

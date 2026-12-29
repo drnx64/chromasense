@@ -1,35 +1,58 @@
-import { namePair } from './color-names.js';
+import { CVD_TYPES } from '../config/cvd-types.js';
 
-const sumTime = (trials) => trials.reduce((sum, trial) => sum + trial.reactionMs, 0);
+const MINIMUM_PLATES = 12;
+const FLAG_RATE = 0.3;
+const SEVERE_RATE = 0.7;
 
-function groupByColor(trials) {
-  const groups = new Map();
-  for (const trial of trials) {
-    const name = namePair(trial.fgColor, trial.bgColor);
-    if (!groups.has(name)) groups.set(name, []);
-    groups.get(name).push(trial);
+const findType = (id) => CVD_TYPES.find((type) => type.id === id);
+
+function score(trials, families) {
+  const matching = trials.filter((trial) => families.includes(trial.family));
+  const missed = matching.filter((trial) => !trial.correct).length;
+  return { seen: matching.length, missed, rate: matching.length ? missed / matching.length : 0 };
+}
+
+const isFlagged = ({ missed, rate }) => missed >= 2 && rate >= FLAG_RATE;
+
+function redGreenType(protan, deutan) {
+  if (protan.rate === deutan.rate) return null;
+  const [worst, stem] = protan.rate > deutan.rate ? [protan, 'protan'] : [deutan, 'deuteran'];
+  return findType(`${stem}${worst.rate >= SEVERE_RATE ? 'opia' : 'omaly'}`);
+}
+
+function judge(trials, scores) {
+  if (trials.length < MINIMUM_PLATES) return { title: 'Not enough plates for a result', types: [] };
+  const { redGreen, blueYellow, protan, deutan } = scores;
+  if (redGreen.rate >= SEVERE_RATE && blueYellow.rate >= SEVERE_RATE) {
+    return { title: 'Possible total color blindness', types: [findType('rod_monochromacy')] };
   }
-  return groups;
+  const types = [];
+  if (isFlagged(redGreen)) {
+    const type = redGreenType(protan, deutan);
+    types.push(...(type ? [type] : [findType('protanomaly'), findType('deuteranomaly')]));
+  }
+  if (isFlagged(blueYellow)) types.push(findType(blueYellow.rate >= SEVERE_RATE ? 'tritanopia' : 'tritanomaly'));
+  if (!types.length) return { title: 'No color blindness detected', types: [findType('normal_trichromacy')] };
+  const isUnclear = isFlagged(redGreen) && !redGreenType(protan, deutan);
+  const names = types.map((type) => type.name);
+  const title = isUnclear
+    ? ['Red-green color blindness', ...names.slice(2)].join(' + ')
+    : names.join(' + ');
+  return { title: `Possible ${title}`, types };
 }
 
-function describeColor([name, trials]) {
-  const [{ fgColor, bgColor }] = trials;
-  const totalMs = sumTime(trials);
-  const missed = trials.filter((trial) => !trial.correct).length;
-  return { name, fgColor, bgColor, seen: trials.length, missed, totalMs, averageMs: totalMs / trials.length };
-}
-
-const byDifficulty = (first, second) =>
-  second.missed / (second.seen + 1) - first.missed / (first.seen + 1) || second.averageMs - first.averageMs;
-
-export function summarize(trials, slowThresholdMs) {
-  const colors = [...groupByColor(trials)].map(describeColor).sort(byDifficulty);
-  const [hardest] = colors;
+export function summarize(trials) {
+  const scores = {
+    protan: score(trials, ['protan']),
+    deutan: score(trials, ['deutan']),
+    redGreen: score(trials, ['protan', 'deutan']),
+    blueYellow: score(trials, ['tritan']),
+  };
   return {
-    colors,
-    hasWeakColor: hardest.missed > 0 || hardest.averageMs >= slowThresholdMs,
+    ...judge(trials, scores),
+    scores,
     total: trials.length,
-    totalMs: sumTime(trials),
+    totalMs: trials.reduce((sum, trial) => sum + trial.reactionMs, 0),
     accuracy: Math.round((trials.filter((trial) => trial.correct).length / trials.length) * 100),
   };
 }

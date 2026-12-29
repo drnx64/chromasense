@@ -5,8 +5,6 @@ export const DEFAULT_CONFIG = {
   numberMode: 'mixed',
   slowThresholdMs: 2500,
   countdownSec: 0,
-  earlyStop: true,
-  earlyStopThreshold: 6,
   showTimer: true,
   dotDensity: 650,
   jitter: 14,

@@ -1,4 +1,4 @@
-import { createStats, pickAxis, pickDigit, recordTrial, shouldStopEarly } from './core/adaptive.js';
+import { createDeck, pickDigit } from './core/adaptive.js';
 import { summarize } from './core/analysis.js';
 import { generatePlate } from './core/generator.js';
 import { loadConfig, saveConfig } from './core/storage.js';
@@ -13,7 +13,7 @@ const SCREENS = ['home', 'test', 'analyzing', 'results'];
 const byId = (id) => document.getElementById(id);
 
 let config = loadConfig();
-let stats;
+let deck = [];
 let trials = [];
 let current = null;
 let activeScreen = 'home';
@@ -66,7 +66,7 @@ function shuffleSamplePlate() {
 }
 
 function startTest() {
-  stats = createStats(config.axes.filter((axis) => axis.enabled));
+  deck = createDeck(config.axes, config.totalTrials);
   trials = [];
   current = null;
   showScreen('test');
@@ -79,15 +79,14 @@ function showProgress() {
 }
 
 function startTrial() {
-  const axis = pickAxis(stats);
+  const axis = deck[trials.length];
   const digit = pickDigit(current?.digit ?? null, config.numberMode);
   keypad.reset();
-  const { difficulty } = stats.get(axis.id);
   current = { axis, digit };
   showProgress();
   byId('elapsed-label').hidden = !config.showTimer;
   byId('countdown-label').hidden = !config.countdownSec;
-  const dots = generatePlate({ digit, axis, difficulty, dotDensity: config.dotDensity, jitter: config.jitter });
+  const dots = generatePlate({ digit, axis, difficulty: 0, dotDensity: config.dotDensity, jitter: config.jitter });
   showTime(0, config.countdownSec * 1000);
   const trial = current;
   plateView.show({ dots, wideGamut: config.wideGamut }, () => startClock(trial));
@@ -107,6 +106,7 @@ function createTrial(answer, typedAtMs) {
     trialNumber: trials.length + 1,
     axisId: axis.id,
     axisName: axis.name,
+    family: axis.family,
     fgColor: axis.fgColor,
     bgColor: axis.bgColor,
     digit,
@@ -125,17 +125,14 @@ function submitAnswer(answer, typedAtMs) {
   timer.stop();
   keypad.flash(answer);
   const trial = createTrial(answer, typedAtMs);
-  const entry = stats.get(trial.axisId);
   trials.push(trial);
-  recordTrial(entry, trial);
   byId('feedback').textContent = `Plate ${trial.trialNumber} recorded`;
   const answered = current;
-  plateView.leave(() => advance(answered, entry));
+  plateView.leave(() => advance(answered));
 }
 
-function advance(answered, entry) {
+function advance(answered) {
   if (current !== answered) return;
-  if (shouldStopEarly(entry, config)) return finishTest('Stopped early');
   if (trials.length >= config.totalTrials) return finishTest('Completed');
   startTrial();
 }
@@ -143,7 +140,7 @@ function advance(answered, entry) {
 function showResults(session) {
   showScreen('results');
   renderResults(byId('results-screen'), {
-    session, summary: summarize(session.trials, config.slowThresholdMs), onReplay: startTest,
+    session, summary: summarize(session.trials), onReplay: startTest,
   });
 }
 
