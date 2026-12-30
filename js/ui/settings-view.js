@@ -35,6 +35,7 @@ export function createSettingsView(dialog, { getConfig, onSave }) {
         ${segment('countdownSec', 'Time limit', [[0, 'None'], [5, '5 s'], [10, '10 s'], [20, '20 s']], config.countdownSec)}
         <fieldset><legend>Dot density</legend><input type="range" name="dotDensity" min="350" max="1000" step="50" value="${Number(config.dotDensity)}" aria-label="Dot density"><p class="range-ends"><span>Larger dots</span><span>Smaller dots</span></p></fieldset>
         ${TOGGLE_FIELDS.map((field) => toggleField(field, config)).join('')}
+        <p class="muted settings-disclaimer">This is a game, not a medical test. Only an eye care professional can diagnose color blindness.</p>
         <footer>
           <button type="button" class="button" data-action="reset">${icon('refresh', 18)}<span>Reset defaults</span></button>
           <button type="submit" class="button button-primary">${icon('check', 18)}<span>Save settings</span></button>

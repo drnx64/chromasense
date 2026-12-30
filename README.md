@@ -34,7 +34,7 @@ The test starts with an easy check plate, then adjusts the color difference on e
 - **Fast loading** — the base page paints first. Fonts, history, and the first plate are prepared behind a loader when you press **Start test**, **Retake**, or **Resume**.
 - **Works offline, from `file://`, and as one HTML file** — the modular app bundles to a plain deferred script, and the single-file build embeds its CSS and fonts.
 - **Accessible controls** — keyboard support, focus states, reduced-motion support, high-contrast light/dark themes, and print-friendly reports.
-- **SVG icon set** — Settings, play, undo, finish, download, image, link, print, and other controls use crisp inline SVG icons.
+- **SVG icon set** - Settings, undo, finish, download, image, link, print, and other controls use crisp inline SVG icons.
 - **Local history** — past runs and a small threshold chart are saved in this browser only; JSON and CSV exports let you keep or move your data.
 
 ---

@@ -2,6 +2,24 @@
 
 ---
 
+## [ v0.1.3 ]
+
+**⬩ refactor**
+
+- moved best-so-far into history panel and removed dead icon paths
+
+**⬩ ui**
+
+- added dismissible disclaimer strip with saved dismissal and settings disclaimer
+- removed hero badges medical paragraph sparkle and play icons and trimmed meta line
+- tightened mobile hero and plate sizing to fit short viewports
+
+**⬩ why**
+
+- remove vibecoded clutter and stop mobile preview clipping
+
+---
+
 ## [ v0.1.2 ]
 
 **⬩ refactor**

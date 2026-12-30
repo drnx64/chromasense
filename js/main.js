@@ -102,9 +102,11 @@ function goHome() {
   timer.stop();
   clearTimeout(analyzingTimeout);
   current = null;
-  byId('test-length').textContent = `${config.plates || '20 to 44'} plates, about ${config.plates ? Math.ceil(config.plates / 15) : '2 to 3'} min. No sign-up.`;
+  const plates = config.plates || '20\u201344';
+  const minutes = config.plates ? Math.max(1, Math.ceil(config.plates / 15)) : 2;
+  byId('test-length').textContent = `${plates} plates \u00b7 ~${minutes} min \u00b7 No sign-up`;
   updateResumeButton();
-  renderHistory(byId('history'), byId('best'), openRun);
+  renderHistory(byId('history'), openRun);
   showScreen('home');
 }
 
@@ -366,6 +368,10 @@ byId('start-dialog').addEventListener('close', (event) => { if (event.target.ret
 byId('undo').addEventListener('click', undo);
 byId('go-home').addEventListener('click', () => { store(null); savedRun = null; goHome(); });
 byId('open-settings').addEventListener('click', () => { timer.stop(); if (activeScreen === 'test' && meta) meta.pauses += 1; settingsView.open(); });
+byId('dismiss-disclaimer').addEventListener('click', () => {
+  document.documentElement.classList.add('notice-dismissed');
+  try { localStorage.setItem('chromasense_medical_notice', 'dismissed'); } catch { /* storage off */ }
+});
 byId('finish-early').addEventListener('click', () => finishTest('Finished manually'));
 byId('settings-dialog').addEventListener('close', resumeTest);
 document.addEventListener('visibilitychange', () => {

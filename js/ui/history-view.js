@@ -27,7 +27,7 @@ function chart(summaries) {
   return figure;
 }
 
-export async function renderHistory(container, best, onOpen) {
+export async function renderHistory(container, onOpen) {
   // Show a small loader in the summary while local history is read.
   const loadingSummary = createElement('summary');
   loadingSummary.append(createElement('span', 'Past results'), inlineLoader('Loading local history…'));
@@ -58,8 +58,9 @@ export async function renderHistory(container, best, onOpen) {
   const valid = runs.map((run, i) => ({ run, summary: summaries[i] })).filter(({ summary }) => summary.types.length);
   container.removeAttribute('aria-busy');
   container.hidden = !runs.length;
-  best.hidden = !valid.length;
-  if (valid.length) best.textContent = `Best so far: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% faintness (lower is better)`;
+  const best = valid.length
+    ? createElement('p', `Best so far: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% faintness (lower is better)`, 'history-best')
+    : null;
   const recent = valid.slice(-5).flatMap((v) => v.run.trials);
   if (valid.length > 1) {
     const pooled = summarize(recent, rescore(recent));
@@ -70,7 +71,7 @@ export async function renderHistory(container, best, onOpen) {
   const summary = createElement('summary');
   summary.append(createElement('span', `Past results (${runs.length})`));
   const side = createElement('div', '', 'history-side');
-  side.append(...list, label, message);
+  side.append(...(best ? [best] : []), ...list, label, message);
   if (runs.length) {
     const body = createElement('div', '', 'history-body');
     body.append(chart(summaries), side);

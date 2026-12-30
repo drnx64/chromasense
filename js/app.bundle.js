@@ -768,7 +768,6 @@ return {createTimer};
 M["icons.js"] = (() => {
 const PATHS = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
-  play: '<path d="M7 4.5v15l12-7.5Z"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
@@ -789,7 +788,6 @@ const PATHS = {
   external: '<path d="M14 4h6v6"/><path d="M10 14 20 4"/><path d="M20 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5"/>',
   home: '<path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4"/><path d="m8.6 13.3 6.8 4"/>',
-  sparkles: '<path d="m12 3 1.9 4.9L19 9.8l-5.1 1.9L12 16.6l-1.9-4.9L5 9.8l5.1-1.9Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>',
   shield: '<path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   monitor: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
@@ -1083,7 +1081,7 @@ function chart(summaries) {
   return figure;
 }
 
-async function renderHistory(container, best, onOpen) {
+async function renderHistory(container, onOpen) {
   // Show a small loader in the summary while local history is read.
   const loadingSummary = createElement('summary');
   loadingSummary.append(createElement('span', 'Past results'), inlineLoader('Loading local history…'));
@@ -1114,8 +1112,9 @@ async function renderHistory(container, best, onOpen) {
   const valid = runs.map((run, i) => ({ run, summary: summaries[i] })).filter(({ summary }) => summary.types.length);
   container.removeAttribute('aria-busy');
   container.hidden = !runs.length;
-  best.hidden = !valid.length;
-  if (valid.length) best.textContent = `Best so far: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% faintness (lower is better)`;
+  const best = valid.length
+    ? createElement('p', `Best so far: ${Math.round(Math.min(...valid.map((v) => faintness(v.summary))) * 100)}% faintness (lower is better)`, 'history-best')
+    : null;
   const recent = valid.slice(-5).flatMap((v) => v.run.trials);
   if (valid.length > 1) {
     const pooled = summarize(recent, rescore(recent));
@@ -1126,7 +1125,7 @@ async function renderHistory(container, best, onOpen) {
   const summary = createElement('summary');
   summary.append(createElement('span', `Past results (${runs.length})`));
   const side = createElement('div', '', 'history-side');
-  side.append(...list, label, message);
+  side.append(...(best ? [best] : []), ...list, label, message);
   if (runs.length) {
     const body = createElement('div', '', 'history-body');
     body.append(chart(summaries), side);
@@ -1160,7 +1159,7 @@ function createTeaser(view, choices, title, text, getDensity) {
     const options = new Set([digit]);
     while (options.size < 4) options.add(pickDigit(digit, 'single'));
     title.textContent = 'What number is this?';
-    text.textContent = `Plate ${round + 1} of 3. Each one is fainter.`;
+    text.textContent = `Sample plate ${round + 1} of 3`;
     view.show({ dots: generatePlate({ digit, family, level, dotDensity: getDensity() }) });
     const answer = (value) => { hits += value === digit; round += 1; view.leave(play); choices.replaceChildren(); };
     choices.replaceChildren(...[...options].sort().map((value) => createButton(String(value), () => answer(value))),
@@ -1671,6 +1670,7 @@ function createSettingsView(dialog, { getConfig, onSave }) {
         ${segment('countdownSec', 'Time limit', [[0, 'None'], [5, '5 s'], [10, '10 s'], [20, '20 s']], config.countdownSec)}
         <fieldset><legend>Dot density</legend><input type="range" name="dotDensity" min="350" max="1000" step="50" value="${Number(config.dotDensity)}" aria-label="Dot density"><p class="range-ends"><span>Larger dots</span><span>Smaller dots</span></p></fieldset>
         ${TOGGLE_FIELDS.map((field) => toggleField(field, config)).join('')}
+        <p class="muted settings-disclaimer">This is a game, not a medical test. Only an eye care professional can diagnose color blindness.</p>
         <footer>
           <button type="button" class="button" data-action="reset">${icon('refresh', 18)}<span>Reset defaults</span></button>
           <button type="submit" class="button button-primary">${icon('check', 18)}<span>Save settings</span></button>
@@ -1801,9 +1801,11 @@ function goHome() {
   timer.stop();
   clearTimeout(analyzingTimeout);
   current = null;
-  byId('test-length').textContent = `${config.plates || '20 to 44'} plates, about ${config.plates ? Math.ceil(config.plates / 15) : '2 to 3'} min. No sign-up.`;
+  const plates = config.plates || '20\u201344';
+  const minutes = config.plates ? Math.max(1, Math.ceil(config.plates / 15)) : 2;
+  byId('test-length').textContent = `${plates} plates \u00b7 ~${minutes} min \u00b7 No sign-up`;
   updateResumeButton();
-  renderHistory(byId('history'), byId('best'), openRun);
+  renderHistory(byId('history'), openRun);
   showScreen('home');
 }
 
@@ -2065,6 +2067,10 @@ byId('start-dialog').addEventListener('close', (event) => { if (event.target.ret
 byId('undo').addEventListener('click', undo);
 byId('go-home').addEventListener('click', () => { store(null); savedRun = null; goHome(); });
 byId('open-settings').addEventListener('click', () => { timer.stop(); if (activeScreen === 'test' && meta) meta.pauses += 1; settingsView.open(); });
+byId('dismiss-disclaimer').addEventListener('click', () => {
+  document.documentElement.classList.add('notice-dismissed');
+  try { localStorage.setItem('chromasense_medical_notice', 'dismissed'); } catch { /* storage off */ }
+});
 byId('finish-early').addEventListener('click', () => finishTest('Finished manually'));
 byId('settings-dialog').addEventListener('close', resumeTest);
 document.addEventListener('visibilitychange', () => {

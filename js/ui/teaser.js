@@ -19,7 +19,7 @@ export function createTeaser(view, choices, title, text, getDensity) {
     const options = new Set([digit]);
     while (options.size < 4) options.add(pickDigit(digit, 'single'));
     title.textContent = 'What number is this?';
-    text.textContent = `Plate ${round + 1} of 3. Each one is fainter.`;
+    text.textContent = `Sample plate ${round + 1} of 3`;
     view.show({ dots: generatePlate({ digit, family, level, dotDensity: getDensity() }) });
     const answer = (value) => { hits += value === digit; round += 1; view.leave(play); choices.replaceChildren(); };
     choices.replaceChildren(...[...options].sort().map((value) => createButton(String(value), () => answer(value))),
