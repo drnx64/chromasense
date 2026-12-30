@@ -7,23 +7,10 @@
   padding-block: 2px var(--space-2);
 }
 .stage { flex: 1; min-height: 240px; display: flex; flex-direction: column; gap: 8px; }
-.status-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; max-width: 600px; margin-inline: auto; }
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 4px 12px;
-  border: 1px solid var(--color-overlay);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.pill:empty { visibility: hidden; }
-.pill-countdown { color: var(--color-warning); border-color: var(--color-warning-border); background: var(--color-warning-soft); }
+.status-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; max-width: 600px; margin-inline: auto; padding-inline: 2px; }
+.status-text { color: var(--color-muted); font-size: 0.82rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.status-text:empty { visibility: hidden; }
+.status-countdown { color: var(--color-warning); font-weight: 600; }
 .plate-frame { flex: 1; min-height: 0; position: relative; }
 #plate-canvas {
   position: absolute;
@@ -31,7 +18,7 @@
   margin: auto;
   border-radius: 50%;
   background: var(--color-plate);
-  box-shadow: 0 0 0 1px rgb(24 24 27 / 0.05), 0 24px 54px -30px rgb(24 24 27 / 0.45);
+  box-shadow: 0 0 0 1px var(--color-overlay);
 }
 
 @media (min-width: 900px) and (min-height: 520px) {

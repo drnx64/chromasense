@@ -2,6 +2,24 @@
 
 ---
 
+## [ v0.1.2 ]
+
+**⬩ refactor**
+
+- dropped unused pill and brand tokens and heavy plate shadows
+
+**⬩ ui**
+
+- relaid landing and results with explicit grid and flex structures
+- removed status pills and used the favicon as brand icon
+- rebuilt fingerprint as compact square 1200 png and svg
+
+**⬩ why**
+
+- improve scan path and keep low-end devices fast
+
+---
+
 ## [ v0.1.1d ]
 
 **⬩ bug fixes**

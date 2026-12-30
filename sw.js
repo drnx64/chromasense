@@ -1,4 +1,4 @@
-const CACHE = 'chromasense-5';
+const CACHE = 'chromasense-6';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'assets/fonts/gsr-bold.woff2', 'assets/fonts/gsr-medium.woff2', 'assets/fonts/gsr-regular.woff2',

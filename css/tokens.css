@@ -28,9 +28,6 @@
   --cone-red: #be123c;
   --cone-green: #047857;
   --cone-blue: #1d4ed8;
-  --brand-pink: #fb7185;
-  --brand-green: #047857;
-  --brand-amber: #f59e0b;
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -40,7 +37,6 @@
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
-  --radius-pill: 999px;
   --shadow-md: 0 24px 56px -28px rgb(24 24 27 / 0.42);
   --touch-size: 48px;
   --max-width: 1120px;
@@ -71,9 +67,6 @@
     --cone-red: #fb7185;
     --cone-green: #34d399;
     --cone-blue: #60a5fa;
-    --brand-pink: #fb7185;
-    --brand-green: #34d399;
-    --brand-amber: #fbbf24;
     --shadow-md: 0 28px 64px -28px rgb(0 0 0 / 0.85);
   }
 }

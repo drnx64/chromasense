@@ -1125,8 +1125,15 @@ async function renderHistory(container, best, onOpen) {
     `${new Date(run.finishedAt).toLocaleDateString()}: ${summaries[index].title}`, () => onOpen(run), 'button history-run', 'clock')).reverse();
   const summary = createElement('summary');
   summary.append(createElement('span', `Past results (${runs.length})`));
-  container.replaceChildren(summary,
-    ...(runs.length ? [chart(summaries)] : []), ...list, label, message);
+  const side = createElement('div', '', 'history-side');
+  side.append(...list, label, message);
+  if (runs.length) {
+    const body = createElement('div', '', 'history-body');
+    body.append(chart(summaries), side);
+    container.replaceChildren(summary, body);
+  } else {
+    container.replaceChildren(summary, label, message);
+  }
 }
 
 return {renderHistory};
@@ -1172,7 +1179,7 @@ const { seeded } = M["random.js"];
 const { createButton, createElement } = M["dom.js"];
 
 const W = 600;
-const H = 784;
+const H = 600;
 const FONT = "'Google Sans Rounded', system-ui, sans-serif";
 const INK = '#18181b';
 const MUTED = '#5b5a63';
@@ -1185,9 +1192,15 @@ const CONES = [
   { family: 'deutan', label: 'Green weakness', color: '#047857' },
   { family: 'tritan', label: 'Blue weakness', color: '#1d4ed8' },
 ];
-const BRAND_DOTS = ['#fb7185', '#047857', '#f59e0b'];
+// Same three circles as assets/icons/favicon.svg.
+const FAVICON = [
+  { x: 11, y: 11, r: 8, fill: '#d0598a' },
+  { x: 22, y: 14, r: 7, fill: '#2f8a72' },
+  { x: 14, y: 23, r: 7, fill: '#8ab4ff' },
+];
 const SITE = 'drnx64.github.io/chromasense';
-const CIRCLE = { x: 300, y: 402, radius: 208 };
+const CIRCLE = { x: 218, y: 330, radius: 178 };
+const RAIL = { x: 420, width: 148 };
 
 function wrapTitle(context, title, maxWidth, size) {
   context.font = `600 ${size}px ${FONT}`;
@@ -1203,20 +1216,25 @@ function wrapTitle(context, title, maxWidth, size) {
   return lines;
 }
 
-function textWidth(text, weight, size) {
+// Pick the largest title size that fits the right rail without clipping a word.
+function fitTitle(title, maxWidth, maxLines, maxSize, minSize) {
   const context = document.createElement('canvas').getContext('2d');
-  context.font = `${weight} ${size}px ${FONT}`;
-  return context.measureText(text).width;
+  for (let size = maxSize; size >= minSize; size -= 1) {
+    const lines = wrapTitle(context, title, maxWidth, size);
+    context.font = `600 ${size}px ${FONT}`;
+    if (lines.length <= maxLines && lines.every((line) => context.measureText(line).width <= maxWidth)) {
+      return { size, lines };
+    }
+  }
+  const size = minSize;
+  return { size, lines: wrapTitle(context, title, maxWidth, size).slice(0, maxLines) };
 }
 
-// Pick the largest title size that fits in two centered lines.
-function fitTitle(title) {
-  const context = document.createElement('canvas').getContext('2d');
-  for (let size = 42; size >= 22; size -= 2) {
-    const lines = wrapTitle(context, title, W - 88, size);
-    if (lines.length <= 2) return { size, lines };
+function addBrandMark(marks, x, y, size) {
+  const scale = size / 32;
+  for (const circle of FAVICON) {
+    marks.push({ type: 'circle', cx: x + circle.x * scale, cy: y + circle.y * scale, r: circle.r * scale, fill: circle.fill });
   }
-  return { size: 22, lines: wrapTitle(context, title, W - 88, 22).slice(0, 2) };
 }
 
 function fingerprintDots(scores, seed) {
@@ -1240,36 +1258,33 @@ function compose(summary, seed) {
     marks.push({ type: 'circle', cx: dot.x, cy: dot.y, r: dot.radius, fill: dot.fill });
   }
 
-  // Header: medium label upper left, bold ChromaSense wordmark with dot logo upper right.
-  marks.push({ type: 'text', text: 'My color fingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
-  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 600, fill: INK, anchor: 'end' });
-  const brandStart = 560 - textWidth('ChromaSense', 600, 24);
-  BRAND_DOTS.forEach((fill, index) => {
-    marks.push({ type: 'circle', cx: brandStart - 35 + index * 12, cy: 44, r: 5, fill });
-  });
+  // Header: favicon mark and wordmark on the left, image label on the right.
+  addBrandMark(marks, 34, 22, 28);
+  marks.push({ type: 'text', text: 'ChromaSense', x: 72, y: 45, size: 21, weight: 600, fill: INK, anchor: 'start' });
+  marks.push({ type: 'text', text: 'My color fingerprint', x: 566, y: 45, size: 14, weight: 500, fill: MUTED, anchor: 'end' });
+  marks.push({ type: 'line', x1: 34, y1: 64, x2: 566, y2: 64, stroke: RULE, width: 1.5 });
 
-  // Always show the likely type, large and centered at the top.
-  marks.push({ type: 'text', text: summary.types?.length ? 'Likely type' : 'Result', x: 300, y: 84, size: 12, weight: 500, fill: MUTED, anchor: 'middle' });
-  const title = fitTitle(summary.title || 'Color fingerprint');
-  const lineHeight = title.size * 1.08;
-  const firstBaseline = title.lines.length === 1 ? 136 : 126;
+  // Right rail: likely type, then the three weakness scores stacked.
+  marks.push({ type: 'text', text: summary.types?.length ? 'Likely type' : 'Result', x: RAIL.x, y: 180, size: 11.5, weight: 500, fill: MUTED, anchor: 'start' });
+  const title = fitTitle(summary.title || 'Color fingerprint', RAIL.width, 3, 30, 18);
+  const lineHeight = title.size * 1.1;
   title.lines.forEach((line, index) => {
-    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 600, fill: INK, anchor: 'middle' });
+    marks.push({ type: 'text', text: line, x: RAIL.x, y: 208 + index * lineHeight, size: title.size, weight: 600, fill: INK, anchor: 'start' });
   });
-
-  // Red, green and blue weakness percentages sit in an even three-column row below the circle.
-  marks.push({ type: 'line', x1: 40, y1: 720, x2: 560, y2: 720, stroke: RULE, width: 1.5 });
+  const scoresTop = 208 + title.lines.length * lineHeight + 18;
   CONES.forEach((cone, index) => {
     const score = summary.scores[index];
     const percent = score ? weaknessPercent(score) : 0;
-    const center = 112 + index * 188;
-    marks.push({ type: 'circle', cx: center, cy: 638, r: 6.5, fill: cone.color });
-    marks.push({ type: 'text', text: cone.label, x: center, y: 665, size: 13, weight: 500, fill: MUTED, anchor: 'middle' });
-    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 600, fill: INK, anchor: 'middle' });
+    const row = scoresTop + index * 74;
+    marks.push({ type: 'circle', cx: RAIL.x + 5, cy: row - 4, r: 4.5, fill: cone.color });
+    marks.push({ type: 'text', text: cone.label, x: RAIL.x + 17, y: row, size: 11.5, weight: 500, fill: MUTED, anchor: 'start' });
+    marks.push({ type: 'text', text: `${percent}%`, x: RAIL.x, y: row + 30, size: 27, weight: 600, fill: INK, anchor: 'start' });
   });
 
-  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 600, fill: LINK, anchor: 'middle' });
-  marks.push({ type: 'text', text: 'Screening only. Not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
+  // Footer rule, test link and disclaimer.
+  marks.push({ type: 'line', x1: 34, y1: 530, x2: 566, y2: 530, stroke: RULE, width: 1.5 });
+  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 553, size: 14.5, weight: 600, fill: LINK, anchor: 'middle' });
+  marks.push({ type: 'text', text: 'Screening only. Not a diagnosis.', x: 300, y: 574, size: 10.5, weight: 400, fill: FAINT, anchor: 'middle' });
   return marks;
 }
 
@@ -1483,7 +1498,7 @@ function createVerdict(summary, onReplay) {
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  verdict.append(heading, createConeVisual(scores), createTrichromacyStatus({ types }));
+  verdict.append(heading, createTrichromacyStatus({ types }), createConeVisual(scores));
   if (flags.length) {
     const warnings = createElement('div', '', 'verdict-flags');
     warnings.append(...flags.map((flag) => {
@@ -1494,8 +1509,12 @@ function createVerdict(summary, onReplay) {
     verdict.append(warnings);
   }
   verdict.append(...types.map(createTypeResult));
-  verdict.append(createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer'));
-  verdict.append(createButton('Retake test', onReplay, 'button button-primary button-large retake', 'refresh'));
+  const footer = createElement('div', '', 'verdict-footer');
+  footer.append(
+    createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer'),
+    createButton('Retake test', onReplay, 'button button-large retake', 'refresh'),
+  );
+  verdict.append(footer);
   return verdict;
 }
 

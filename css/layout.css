@@ -16,7 +16,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: var(--touch-size);
   padding: 4px 8px 4px 2px;
   background: none;
@@ -26,39 +26,30 @@
   font-weight: 600;
   cursor: pointer;
 }
-.brand-dots { display: inline-flex; align-items: center; gap: 3px; }
-.brand-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--brand-pink); transition: transform 220ms ease; }
-.brand-dots i:nth-child(2) { background: var(--brand-green); }
-.brand-dots i:nth-child(3) { background: var(--brand-amber); }
-.brand:hover .brand-dots i:nth-child(1) { transform: translateY(-3px); }
-.brand:hover .brand-dots i:nth-child(2) { transform: translateY(2px); }
-.brand:hover .brand-dots i:nth-child(3) { transform: translateY(-2px); }
+.brand-mark { flex: none; width: 30px; height: 30px; }
 #open-settings { margin-left: auto; }
 .trial-badge {
   margin: 0 0 0 auto;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  border: 1px solid var(--color-overlay);
+  color: var(--color-muted);
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .trial-badge:not([hidden]) ~ #open-settings { margin-left: 0; }
 .app-header progress {
   width: 100%;
-  height: 6px;
+  height: 4px;
   margin: 2px 0 4px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 2px;
   overflow: hidden;
   background: var(--color-overlay);
   accent-color: var(--color-accent);
 }
-.app-header progress::-webkit-progress-bar { background: var(--color-overlay); border-radius: var(--radius-pill); }
-.app-header progress::-webkit-progress-value { background: var(--color-accent); border-radius: var(--radius-pill); transition: width 300ms ease; }
-.app-header progress::-moz-progress-bar { background: var(--color-accent); border-radius: var(--radius-pill); }
+.app-header progress::-webkit-progress-bar { background: var(--color-overlay); border-radius: 2px; }
+.app-header progress::-webkit-progress-value { background: var(--color-accent); border-radius: 2px; transition: width 300ms ease; }
+.app-header progress::-moz-progress-bar { background: var(--color-accent); border-radius: 2px; }
 main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .app-footer {
   display: flex;
@@ -98,7 +89,8 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 }
 @media (max-width: 560px) {
   .app-header { min-height: 60px; padding-block: 8px 6px; gap: 8px; }
-  .brand { font-size: 1.08rem; }
+  .brand { font-size: 1.08rem; gap: 8px; }
+  .brand-mark { width: 27px; height: 27px; }
   #open-settings { padding-inline: 12px; }
   .app-footer { flex-direction: column; gap: 2px; padding-inline: var(--space-2); }
   .footer-dot { display: none; }

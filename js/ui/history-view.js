@@ -69,6 +69,13 @@ export async function renderHistory(container, best, onOpen) {
     `${new Date(run.finishedAt).toLocaleDateString()}: ${summaries[index].title}`, () => onOpen(run), 'button history-run', 'clock')).reverse();
   const summary = createElement('summary');
   summary.append(createElement('span', `Past results (${runs.length})`));
-  container.replaceChildren(summary,
-    ...(runs.length ? [chart(summaries)] : []), ...list, label, message);
+  const side = createElement('div', '', 'history-side');
+  side.append(...list, label, message);
+  if (runs.length) {
+    const body = createElement('div', '', 'history-body');
+    body.append(chart(summaries), side);
+    container.replaceChildren(summary, body);
+  } else {
+    container.replaceChildren(summary, label, message);
+  }
 }

@@ -83,7 +83,7 @@ function createVerdict(summary, onReplay) {
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  verdict.append(heading, createConeVisual(scores), createTrichromacyStatus({ types }));
+  verdict.append(heading, createTrichromacyStatus({ types }), createConeVisual(scores));
   if (flags.length) {
     const warnings = createElement('div', '', 'verdict-flags');
     warnings.append(...flags.map((flag) => {
@@ -94,8 +94,12 @@ function createVerdict(summary, onReplay) {
     verdict.append(warnings);
   }
   verdict.append(...types.map(createTypeResult));
-  verdict.append(createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer'));
-  verdict.append(createButton('Retake test', onReplay, 'button button-primary button-large retake', 'refresh'));
+  const footer = createElement('div', '', 'verdict-footer');
+  footer.append(
+    createElement('p', 'Screening only, not a diagnosis. Confirm with an eye doctor.', 'disclaimer'),
+    createButton('Retake test', onReplay, 'button button-large retake', 'refresh'),
+  );
+  verdict.append(footer);
   return verdict;
 }
 

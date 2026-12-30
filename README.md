@@ -27,7 +27,7 @@ The test starts with an easy check plate, then adjusts the color difference on e
 - **Adaptive testing** — a Bayesian (QUEST-style) staircase narrows each channel's threshold quickly instead of asking every user the same fixed plates.
 - **Red, green, and blue weakness scores** — colored rings and percentages show each channel on a 0–100 weakness scale.
 - **Clear likely type** — results always show a likely type, including **Normal trichromacy — no color blindness detected** for typical results, plus subtype details and example color pairs when a weakness is indicated.
-- **Shareable color fingerprint** — generates a portrait PNG/SVG image with your likely type, colored weakness percentages, ChromaSense branding, and a link for friends to test themselves.
+- **Shareable color fingerprint** — generates a square 1200 x 1200 PNG/SVG image with your likely type, colored weakness percentages, ChromaSense branding, and a link for friends to test themselves.
 - **Challenge links** — a link like `#beat=8-9-5` lets a friend compare their faintness scores with yours.
 - **Typing and response tracking** — response time, typing duration, typing speed, edits, fast misses, and slow misses are tracked locally so you can see how you answered. Slow, incorrect answers are separated from quick slips.
 - **Private by design** — no accounts, no cookies, no analytics, no tracking pixels, and no typing content sent to a server. See [Privacy](#privacy-and-tracking).
