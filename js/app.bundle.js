@@ -645,7 +645,7 @@ function createDigitMask(digit) {
   canvas.width = canvas.height = MASK_SIZE;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const fontScale = String(digit).length > 1 ? 0.62 : 0.82;
-  context.font = `700 ${Math.round(MASK_SIZE * fontScale)}px "Google Sans Rounded", system-ui, sans-serif`;
+  context.font = `600 ${Math.round(MASK_SIZE * fontScale)}px "Google Sans Rounded", system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(String(digit), MASK_SIZE / 2, MASK_SIZE / 2 + 4);
@@ -802,8 +802,30 @@ function icon(name, size = 20) {
 
 return {icon};
 })();
+M["motion.js"] = (() => {
+const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function animate(durationMs, render, onDone = () => {}) {
+  if (prefersReducedMotion()) {
+    render(1);
+    onDone();
+    return () => {};
+  }
+  const startedAt = performance.now();
+  let frame = requestAnimationFrame(function step(now) {
+    const progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
+    render(progress);
+    if (progress === 1) return onDone();
+    frame = requestAnimationFrame(step);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+return {prefersReducedMotion, animate};
+})();
 M["keypad-view.js"] = (() => {
 const { icon } = M["icons.js"];
+const { prefersReducedMotion } = M["motion.js"];
 
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'enter', 'unsure', 'nothing'];
 const LABELS = { unsure: 'Unsure', nothing: 'Nothing', clear: 'Clear', enter: 'Enter' };
@@ -919,34 +941,14 @@ function createKeypadView(container, { onAnswer, canType, getElapsed, getLength 
     reset: resetInput,
     takeClears: () => { const count = clears; clears = 0; return count; },
     flash: (answer) => {
+      if (prefersReducedMotion()) return;
       const key = container.querySelector(`[data-answer="${answer}"]`);
-      key?.animate([{ background: 'var(--color-accent)', transform: 'scale(0.92)' }, {}], { duration: 250, easing: 'ease-out' });
+      key?.animate([{ background: 'var(--color-accent)', transform: 'scale(0.97)' }, {}], { duration: 220, easing: 'ease-out' });
     },
   };
 }
 
 return {createKeypadView};
-})();
-M["motion.js"] = (() => {
-const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function animate(durationMs, render, onDone = () => {}) {
-  if (prefersReducedMotion()) {
-    render(1);
-    onDone();
-    return () => {};
-  }
-  const startedAt = performance.now();
-  let frame = requestAnimationFrame(function step(now) {
-    const progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
-    render(progress);
-    if (progress === 1) return onDone();
-    frame = requestAnimationFrame(step);
-  });
-  return () => cancelAnimationFrame(frame);
-}
-
-return {prefersReducedMotion, animate};
 })();
 M["plate-view.js"] = (() => {
 const { toCssColor } = M["color.js"];
@@ -1049,27 +1051,21 @@ function createButton(label, onClick, className = 'button', iconName = '') {
   return button;
 }
 
-const reveal = (element, order) => {
-  element.style.setProperty('--order', order);
-  return element;
-};
-
-return {createElement, createIcon, createButton, reveal};
+return {createElement, createIcon, createButton};
 })();
 M["history-view.js"] = (() => {
 const { faintness, rescore, summarize } = M["analysis.js"];
 const { loadRuns } = M["storage.js"];
 const { createButton, createElement, createIcon } = M["dom.js"];
 
-const COLORS = ['#be123c', '#047857', '#1d4ed8'];
+const COLORS = ['var(--cone-red)', 'var(--cone-green)', 'var(--cone-blue)'];
 const NAMES = ['Red', 'Green', 'Blue'];
 
 function inlineLoader(label) {
   const wrapper = createElement('span', '', 'history-loading');
-  const dots = createElement('span', '', 'loader-inline');
-  dots.setAttribute('aria-hidden', 'true');
-  dots.append(createElement('i'), createElement('i'), createElement('i'));
-  wrapper.append(dots, createElement('span', label));
+  const spinner = createElement('span', '', 'loader-inline');
+  spinner.setAttribute('aria-hidden', 'true');
+  wrapper.append(spinner, createElement('span', label));
   return wrapper;
 }
 
@@ -1083,7 +1079,7 @@ function chart(summaries) {
   }).join('');
   const figure = createElement('figure', '', 'history-chart');
   figure.innerHTML = `<svg viewBox="0 0 320 96" role="img" aria-label="Thresholds over time">${lines}</svg>
-    <figcaption>${NAMES.map((name, i) => `<span style="color:${COLORS[i]}">${name}</span>`).join(' ')}. Higher on the chart is better.</figcaption>`;
+    <figcaption>${NAMES.map((name, i) => `<span style="color:${COLORS[i]}">${name}</span>`).join('')}<span>Higher on the chart is better.</span></figcaption>`;
   return figure;
 }
 
@@ -1161,7 +1157,7 @@ function createTeaser(view, choices, title, text, getDensity) {
     view.show({ dots: generatePlate({ digit, family, level, dotDensity: getDensity() }) });
     const answer = (value) => { hits += value === digit; round += 1; view.leave(play); choices.replaceChildren(); };
     choices.replaceChildren(...[...options].sort().map((value) => createButton(String(value), () => answer(value))),
-      createButton("Can't see it", () => answer(null)));
+      createButton('Can’t see it', () => answer(null)));
   };
   return play;
 }
@@ -1177,13 +1173,13 @@ const { createButton, createElement } = M["dom.js"];
 
 const W = 600;
 const H = 784;
-const FONT = '"Google Sans Rounded", system-ui, sans-serif';
+const FONT = "'Google Sans Rounded', system-ui, sans-serif";
 const INK = '#18181b';
 const MUTED = '#5b5a63';
-const FAINT = '#8a8892';
+const FAINT = '#6b6975';
 const RULE = '#e5e3dd';
 const LINK = '#047857';
-const BG = '#ffffff';
+const BG = '#fbfaf6';
 const CONES = [
   { family: 'protan', label: 'Red weakness', color: '#be123c' },
   { family: 'deutan', label: 'Green weakness', color: '#047857' },
@@ -1194,7 +1190,7 @@ const SITE = 'drnx64.github.io/chromasense';
 const CIRCLE = { x: 300, y: 402, radius: 208 };
 
 function wrapTitle(context, title, maxWidth, size) {
-  context.font = `700 ${size}px ${FONT}`;
+  context.font = `600 ${size}px ${FONT}`;
   const words = title.split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
@@ -1245,20 +1241,20 @@ function compose(summary, seed) {
   }
 
   // Header: medium label upper left, bold ChromaSense wordmark with dot logo upper right.
-  marks.push({ type: 'text', text: 'My colorfingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
-  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 700, fill: INK, anchor: 'end' });
-  const brandStart = 560 - textWidth('ChromaSense', 700, 24);
+  marks.push({ type: 'text', text: 'My color fingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
+  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 600, fill: INK, anchor: 'end' });
+  const brandStart = 560 - textWidth('ChromaSense', 600, 24);
   BRAND_DOTS.forEach((fill, index) => {
     marks.push({ type: 'circle', cx: brandStart - 35 + index * 12, cy: 44, r: 5, fill });
   });
 
   // Always show the likely type, large and centered at the top.
-  marks.push({ type: 'text', text: summary.types?.length ? 'LIKELY TYPE' : 'TEST RESULT', x: 300, y: 88, size: 11, weight: 700, fill: FAINT, anchor: 'middle' });
+  marks.push({ type: 'text', text: summary.types?.length ? 'Likely type' : 'Result', x: 300, y: 84, size: 12, weight: 500, fill: MUTED, anchor: 'middle' });
   const title = fitTitle(summary.title || 'Color fingerprint');
   const lineHeight = title.size * 1.08;
-  const firstBaseline = title.lines.length === 1 ? 138 : 122;
+  const firstBaseline = title.lines.length === 1 ? 136 : 126;
   title.lines.forEach((line, index) => {
-    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 700, fill: INK, anchor: 'middle' });
+    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 600, fill: INK, anchor: 'middle' });
   });
 
   // Red, green and blue weakness percentages sit in an even three-column row below the circle.
@@ -1269,11 +1265,11 @@ function compose(summary, seed) {
     const center = 112 + index * 188;
     marks.push({ type: 'circle', cx: center, cy: 638, r: 6.5, fill: cone.color });
     marks.push({ type: 'text', text: cone.label, x: center, y: 665, size: 13, weight: 500, fill: MUTED, anchor: 'middle' });
-    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 700, fill: INK, anchor: 'middle' });
+    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 600, fill: INK, anchor: 'middle' });
   });
 
-  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 700, fill: LINK, anchor: 'middle' });
-  marks.push({ type: 'text', text: 'Screening only — not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
+  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 600, fill: LINK, anchor: 'middle' });
+  marks.push({ type: 'text', text: 'Screening only. Not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
   return marks;
 }
 
@@ -1352,7 +1348,7 @@ function createFingerprint(session, summary) {
   paint(canvas, marks);
   preview.append(canvas);
 
-  const copy = createElement('p', 'Includes your likely type, red/green/blue weakness, and a link to test. Saved as a crisp PNG or scalable SVG.', 'fingerprint-copy');
+  const copy = createElement('p', 'Your likely type, weakness scores, and a test link in one image.', 'fingerprint-copy');
   const row = createElement('div', '', 'button-row');
   const png = createButton('Save PNG', () => {
     canvas.toBlob((blob) => save(blob, 'chromasense-color-fingerprint.png'), 'image/png');
@@ -1401,47 +1397,14 @@ function exportCsv({ trials }) {
 
 return {exportJson, exportCsv};
 })();
-M["celebration.js"] = (() => {
-const { animate, prefersReducedMotion } = M["motion.js"];
-const { createElement } = M["dom.js"];
-
-const PARTICLE_COUNT = 36;
-const COUNT_UP_MS = 900;
-
-function burstDots(container, colors) {
-  if (prefersReducedMotion()) return;
-  const layer = createElement('div', '', 'burst');
-  layer.setAttribute('aria-hidden', 'true');
-  for (let index = 0; index < PARTICLE_COUNT; index += 1) {
-    const particle = createElement('i');
-    const angle = (index / PARTICLE_COUNT) * Math.PI * 2;
-    const distance = 96 + Math.random() * 160;
-    particle.style.setProperty('--x', `${Math.cos(angle) * distance}px`);
-    particle.style.setProperty('--y', `${Math.sin(angle) * distance}px`);
-    particle.style.background = colors[index % colors.length];
-    layer.append(particle);
-  }
-  container.append(layer);
-  setTimeout(() => layer.remove(), 1400);
-}
-
-function countUp(element, target, format) {
-  animate(COUNT_UP_MS, (progress) => {
-    element.textContent = format(target * (1 - (1 - progress) ** 3));
-  });
-}
-
-return {burstDots, countUp};
-})();
 M["results-view.js"] = (() => {
 const { misreads, speedByFaintness, typingStats, weaknessPercent } = M["analysis.js"];
 const { createFingerprint } = M["fingerprint.js"];
 const { exportCsv, exportJson } = M["export.js"];
-const { burstDots } = M["celebration.js"];
-const { createButton, createElement, createIcon, reveal } = M["dom.js"];
+const { createButton, createElement, createIcon } = M["dom.js"];
 
 const toSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
-const toOptionalSeconds = (milliseconds) => Number.isFinite(milliseconds) ? toSeconds(milliseconds) : '—';
+const toOptionalSeconds = (milliseconds) => Number.isFinite(milliseconds) ? toSeconds(milliseconds) : '-';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
 
 const CONES = [
@@ -1454,7 +1417,10 @@ function createSwatches(pairs) {
   const list = createElement('ul', '', 'swatches');
   list.append(...pairs.map(({ figure, background, label }) => {
     const swatch = createElement('i');
-    swatch.style.background = `radial-gradient(circle, ${figure} 0 45%, ${background} 47%)`;
+    swatch.style.background = background;
+    const dot = createElement('b');
+    dot.style.background = figure;
+    swatch.append(dot);
     swatch.setAttribute('aria-hidden', 'true');
     const item = createElement('li');
     item.append(swatch, createElement('span', label));
@@ -1479,9 +1445,9 @@ function createTrichromacyStatus({ types }) {
   line.append(createIcon(isNormal ? 'check' : 'alert', 22));
   const copy = createElement('div');
   const title = !hasResult ? 'No trichromacy result yet'
-    : isNormal ? 'Normal trichromacy — no color blindness detected' : 'Normal trichromacy not indicated';
+    : isNormal ? 'Normal trichromacy: no color blindness detected' : 'Normal trichromacy not indicated';
   const detail = !hasResult ? 'A check plate was missed, so this run cannot classify your color vision. Retake the test to get a result.'
-    : isNormal ? 'All three cone types are responding within the typical range.' : 'Review the likely type below, or retake the test if anything feels off.';
+    : isNormal ? 'All three cone types are in the typical range.' : 'Review the likely type below, or retake the test if anything feels off.';
   copy.append(createElement('strong', title), createElement('span', detail));
   line.append(copy);
   return line;
@@ -1514,12 +1480,10 @@ function createConeVisual(scores) {
 function createVerdict(summary, onReplay) {
   const { title, types, scores, flags } = summary;
   const verdict = createElement('section', '', 'verdict');
-  const eyebrow = createElement('p', '', 'result-eyebrow');
-  eyebrow.append(createIcon('sparkles', 15), createElement('span', 'Your color result'));
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  verdict.append(eyebrow, heading, createConeVisual(scores), createTrichromacyStatus({ types }));
+  verdict.append(heading, createConeVisual(scores), createTrichromacyStatus({ types }));
   if (flags.length) {
     const warnings = createElement('div', '', 'verdict-flags');
     warnings.append(...flags.map((flag) => {
@@ -1546,10 +1510,10 @@ function createScores(scores) {
 function createStatistics({ accuracy, total, totalMs }) {
   const grid = createElement('div', '', 'stat-grid');
   const values = [['Accuracy', `${accuracy}%`], ['Plates', total], ['Total time', `${(totalMs / 1000).toFixed(1)} s`]];
-  grid.append(...values.map(([label, value], index) => {
+  grid.append(...values.map(([label, value]) => {
     const stat = createElement('div', '', 'stat');
     stat.append(createElement('span', label), createElement('strong', String(value)));
-    return reveal(stat, index + 5);
+    return stat;
   }));
   return grid;
 }
@@ -1561,7 +1525,7 @@ function createTypingPanel(summary, trials) {
   heading.append(createIcon('clock', 18), createElement('span', 'Typing and response tracking'));
   panel.append(heading);
   const grid = createElement('div', '', 'typing-grid');
-  const speed = Number.isFinite(typing.keysPerSecondMedian) ? `${typing.keysPerSecondMedian.toFixed(1)} keys/s` : '—';
+  const speed = Number.isFinite(typing.keysPerSecondMedian) ? `${typing.keysPerSecondMedian.toFixed(1)} keys/s` : '-';
   const values = [
     ['First digit (median)', toOptionalSeconds(typing.firstKeyMedianMs)],
     ['Typing time (median)', toOptionalSeconds(typing.typingMedianMs)],
@@ -1578,8 +1542,8 @@ function createTypingPanel(summary, trials) {
   const notes = [`${typing.digitAnswers} numeric answer${typing.digitAnswers === 1 ? '' : 's'} tracked locally on this device.`];
   if (typing.keyboardAnswers || typing.pointerAnswers) notes.push(`Keyboard: ${typing.keyboardAnswers}, on-screen keypad: ${typing.pointerAnswers}.`);
   if (typing.corrected) notes.push(`You edited ${typing.corrected} answer${typing.corrected === 1 ? '' : 's'} while typing.`);
-  if (typing.quickMisses) notes.push(`${typing.quickMisses} fast incorrect answer${typing.quickMisses === 1 ? '' : 's'} — quick misses can be slips, so check the number before submitting.`);
-  if (typing.slowMisses) notes.push(`${typing.slowMisses} slow incorrect answer${typing.slowMisses === 1 ? '' : 's'} — took 2.5 s or more to type, often a genuinely hard plate rather than a slip.`);
+  if (typing.quickMisses) notes.push(`${typing.quickMisses} fast incorrect answer${typing.quickMisses === 1 ? '' : 's'}: quick misses can be slips, so check the number before submitting.`);
+  if (typing.slowMisses) notes.push(`${typing.slowMisses} slow incorrect answer${typing.slowMisses === 1 ? '' : 's'} took 2.5 s or more to type, often a genuinely hard plate rather than a slip.`);
   if (typing.slowCorrect) notes.push(`${typing.slowCorrect} correct answer${typing.slowCorrect === 1 ? '' : 's'} took 3 s or more to type.`);
   notes.push('Only timing numbers are saved with this run, in this browser. Nothing is sent to a server.');
   panel.append(grid, createElement('p', notes.join(' '), 'muted typing-note'));
@@ -1600,7 +1564,7 @@ function createTable(title, headings, rows) {
   table.append(createRow(headings, 'th'), ...rows.map((row) => createRow(row, 'td')));
   wrapper.append(table);
   section.append(createElement('h3', title), wrapper);
-  return reveal(section, 8);
+  return section;
 }
 
 const createTrialTable = (trials) => createTable('Every answer',
@@ -1608,7 +1572,7 @@ const createTrialTable = (trials) => createTable('Every answer',
   trials.map((trial) => {
     const speed = Number.isFinite(trial.typingMs) && trial.typingMs >= 150 && trial.keyCount
       ? `${(trial.keyCount / (trial.typingMs / 1000)).toFixed(1)}`
-      : '—';
+      : '-';
     return [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
       trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs), toOptionalSeconds(trial.typingMs), speed, trial.clearCount ?? 0];
   }));
@@ -1645,7 +1609,6 @@ function renderResults(container, { session, summary, onReplay }) {
   top.append(verdict, createFingerprint(session, summary));
   container.replaceChildren(top, createDetails(session, summary));
   scrollTo(0, 0);
-  burstDots(verdict, ['#fb7185', '#34d399', '#fbbf24']);
   container.querySelector('#results-title')?.focus({ preventScroll: true });
 }
 
@@ -1798,7 +1761,7 @@ async function waitForTestFonts() {
   try {
     await Promise.race([
       Promise.all([
-        document.fonts.load('700 100px "Google Sans Rounded"'),
+        document.fonts.load('600 100px "Google Sans Rounded"'),
         document.fonts.load('400 16px "Google Sans Rounded"'),
       ]),
       wait(1600),
@@ -1857,7 +1820,7 @@ async function prepareStart() {
     console.error('Could not prepare the test.', error);
     if (token === startToken) {
       goHome();
-      byId('test-length').textContent = 'Something went wrong while preparing the test. Please try again.';
+      byId('test-length').textContent = 'The first plate could not load. Reload the page and try again.';
     }
   }
 }
@@ -2067,7 +2030,7 @@ function resumeTest() {
 function scheduleTeaser() {
   const start = () => {
     if (activeScreen !== 'home') return;
-    const fontReady = document.fonts?.load ? document.fonts.load('700 100px "Google Sans Rounded"') : Promise.resolve();
+    const fontReady = document.fonts?.load ? document.fonts.load('600 100px "Google Sans Rounded"') : Promise.resolve();
     Promise.race([fontReady, wait(900)]).catch(() => {}).then(() => {
       requestAnimationFrame(() => { if (activeScreen === 'home') playTeaser(); });
     });

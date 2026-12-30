@@ -1,11 +1,10 @@
 import { misreads, speedByFaintness, typingStats, weaknessPercent } from '../core/analysis.js';
 import { createFingerprint } from './fingerprint.js';
 import { exportCsv, exportJson } from '../core/export.js';
-import { burstDots } from './celebration.js';
-import { createButton, createElement, createIcon, reveal } from './dom.js';
+import { createButton, createElement, createIcon } from './dom.js';
 
 const toSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(2)} s`;
-const toOptionalSeconds = (milliseconds) => Number.isFinite(milliseconds) ? toSeconds(milliseconds) : '—';
+const toOptionalSeconds = (milliseconds) => Number.isFinite(milliseconds) ? toSeconds(milliseconds) : '-';
 const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
 
 const CONES = [
@@ -18,7 +17,10 @@ function createSwatches(pairs) {
   const list = createElement('ul', '', 'swatches');
   list.append(...pairs.map(({ figure, background, label }) => {
     const swatch = createElement('i');
-    swatch.style.background = `radial-gradient(circle, ${figure} 0 45%, ${background} 47%)`;
+    swatch.style.background = background;
+    const dot = createElement('b');
+    dot.style.background = figure;
+    swatch.append(dot);
     swatch.setAttribute('aria-hidden', 'true');
     const item = createElement('li');
     item.append(swatch, createElement('span', label));
@@ -43,9 +45,9 @@ function createTrichromacyStatus({ types }) {
   line.append(createIcon(isNormal ? 'check' : 'alert', 22));
   const copy = createElement('div');
   const title = !hasResult ? 'No trichromacy result yet'
-    : isNormal ? 'Normal trichromacy — no color blindness detected' : 'Normal trichromacy not indicated';
+    : isNormal ? 'Normal trichromacy: no color blindness detected' : 'Normal trichromacy not indicated';
   const detail = !hasResult ? 'A check plate was missed, so this run cannot classify your color vision. Retake the test to get a result.'
-    : isNormal ? 'All three cone types are responding within the typical range.' : 'Review the likely type below, or retake the test if anything feels off.';
+    : isNormal ? 'All three cone types are in the typical range.' : 'Review the likely type below, or retake the test if anything feels off.';
   copy.append(createElement('strong', title), createElement('span', detail));
   line.append(copy);
   return line;
@@ -78,12 +80,10 @@ function createConeVisual(scores) {
 function createVerdict(summary, onReplay) {
   const { title, types, scores, flags } = summary;
   const verdict = createElement('section', '', 'verdict');
-  const eyebrow = createElement('p', '', 'result-eyebrow');
-  eyebrow.append(createIcon('sparkles', 15), createElement('span', 'Your color result'));
   const heading = createElement('h2', title);
   heading.id = 'results-title';
   heading.tabIndex = -1;
-  verdict.append(eyebrow, heading, createConeVisual(scores), createTrichromacyStatus({ types }));
+  verdict.append(heading, createConeVisual(scores), createTrichromacyStatus({ types }));
   if (flags.length) {
     const warnings = createElement('div', '', 'verdict-flags');
     warnings.append(...flags.map((flag) => {
@@ -110,10 +110,10 @@ function createScores(scores) {
 function createStatistics({ accuracy, total, totalMs }) {
   const grid = createElement('div', '', 'stat-grid');
   const values = [['Accuracy', `${accuracy}%`], ['Plates', total], ['Total time', `${(totalMs / 1000).toFixed(1)} s`]];
-  grid.append(...values.map(([label, value], index) => {
+  grid.append(...values.map(([label, value]) => {
     const stat = createElement('div', '', 'stat');
     stat.append(createElement('span', label), createElement('strong', String(value)));
-    return reveal(stat, index + 5);
+    return stat;
   }));
   return grid;
 }
@@ -125,7 +125,7 @@ function createTypingPanel(summary, trials) {
   heading.append(createIcon('clock', 18), createElement('span', 'Typing and response tracking'));
   panel.append(heading);
   const grid = createElement('div', '', 'typing-grid');
-  const speed = Number.isFinite(typing.keysPerSecondMedian) ? `${typing.keysPerSecondMedian.toFixed(1)} keys/s` : '—';
+  const speed = Number.isFinite(typing.keysPerSecondMedian) ? `${typing.keysPerSecondMedian.toFixed(1)} keys/s` : '-';
   const values = [
     ['First digit (median)', toOptionalSeconds(typing.firstKeyMedianMs)],
     ['Typing time (median)', toOptionalSeconds(typing.typingMedianMs)],
@@ -142,8 +142,8 @@ function createTypingPanel(summary, trials) {
   const notes = [`${typing.digitAnswers} numeric answer${typing.digitAnswers === 1 ? '' : 's'} tracked locally on this device.`];
   if (typing.keyboardAnswers || typing.pointerAnswers) notes.push(`Keyboard: ${typing.keyboardAnswers}, on-screen keypad: ${typing.pointerAnswers}.`);
   if (typing.corrected) notes.push(`You edited ${typing.corrected} answer${typing.corrected === 1 ? '' : 's'} while typing.`);
-  if (typing.quickMisses) notes.push(`${typing.quickMisses} fast incorrect answer${typing.quickMisses === 1 ? '' : 's'} — quick misses can be slips, so check the number before submitting.`);
-  if (typing.slowMisses) notes.push(`${typing.slowMisses} slow incorrect answer${typing.slowMisses === 1 ? '' : 's'} — took 2.5 s or more to type, often a genuinely hard plate rather than a slip.`);
+  if (typing.quickMisses) notes.push(`${typing.quickMisses} fast incorrect answer${typing.quickMisses === 1 ? '' : 's'}: quick misses can be slips, so check the number before submitting.`);
+  if (typing.slowMisses) notes.push(`${typing.slowMisses} slow incorrect answer${typing.slowMisses === 1 ? '' : 's'} took 2.5 s or more to type, often a genuinely hard plate rather than a slip.`);
   if (typing.slowCorrect) notes.push(`${typing.slowCorrect} correct answer${typing.slowCorrect === 1 ? '' : 's'} took 3 s or more to type.`);
   notes.push('Only timing numbers are saved with this run, in this browser. Nothing is sent to a server.');
   panel.append(grid, createElement('p', notes.join(' '), 'muted typing-note'));
@@ -164,7 +164,7 @@ function createTable(title, headings, rows) {
   table.append(createRow(headings, 'th'), ...rows.map((row) => createRow(row, 'td')));
   wrapper.append(table);
   section.append(createElement('h3', title), wrapper);
-  return reveal(section, 8);
+  return section;
 }
 
 const createTrialTable = (trials) => createTable('Every answer',
@@ -172,7 +172,7 @@ const createTrialTable = (trials) => createTable('Every answer',
   trials.map((trial) => {
     const speed = Number.isFinite(trial.typingMs) && trial.typingMs >= 150 && trial.keyCount
       ? `${(trial.keyCount / (trial.typingMs / 1000)).toFixed(1)}`
-      : '—';
+      : '-';
     return [trial.trialNumber, GROUPS[trial.family], trial.digit, trial.answer,
       trial.correct ? 'Correct' : 'Missed', toSeconds(trial.reactionMs), toOptionalSeconds(trial.typingMs), speed, trial.clearCount ?? 0];
   }));
@@ -209,6 +209,5 @@ export function renderResults(container, { session, summary, onReplay }) {
   top.append(verdict, createFingerprint(session, summary));
   container.replaceChildren(top, createDetails(session, summary));
   scrollTo(0, 0);
-  burstDots(verdict, ['#fb7185', '#34d399', '#fbbf24']);
   container.querySelector('#results-title')?.focus({ preventScroll: true });
 }

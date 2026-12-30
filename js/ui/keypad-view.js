@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { prefersReducedMotion } from './motion.js';
 
 const KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 'clear', 0, 'enter', 'unsure', 'nothing'];
 const LABELS = { unsure: 'Unsure', nothing: 'Nothing', clear: 'Clear', enter: 'Enter' };
@@ -114,8 +115,9 @@ export function createKeypadView(container, { onAnswer, canType, getElapsed, get
     reset: resetInput,
     takeClears: () => { const count = clears; clears = 0; return count; },
     flash: (answer) => {
+      if (prefersReducedMotion()) return;
       const key = container.querySelector(`[data-answer="${answer}"]`);
-      key?.animate([{ background: 'var(--color-accent)', transform: 'scale(0.92)' }, {}], { duration: 250, easing: 'ease-out' });
+      key?.animate([{ background: 'var(--color-accent)', transform: 'scale(0.97)' }, {}], { duration: 220, easing: 'ease-out' });
     },
   };
 }

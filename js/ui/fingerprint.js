@@ -6,13 +6,13 @@ import { createButton, createElement } from './dom.js';
 
 const W = 600;
 const H = 784;
-const FONT = '"Google Sans Rounded", system-ui, sans-serif';
+const FONT = "'Google Sans Rounded', system-ui, sans-serif";
 const INK = '#18181b';
 const MUTED = '#5b5a63';
-const FAINT = '#8a8892';
+const FAINT = '#6b6975';
 const RULE = '#e5e3dd';
 const LINK = '#047857';
-const BG = '#ffffff';
+const BG = '#fbfaf6';
 const CONES = [
   { family: 'protan', label: 'Red weakness', color: '#be123c' },
   { family: 'deutan', label: 'Green weakness', color: '#047857' },
@@ -23,7 +23,7 @@ const SITE = 'drnx64.github.io/chromasense';
 const CIRCLE = { x: 300, y: 402, radius: 208 };
 
 function wrapTitle(context, title, maxWidth, size) {
-  context.font = `700 ${size}px ${FONT}`;
+  context.font = `600 ${size}px ${FONT}`;
   const words = title.split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
@@ -74,20 +74,20 @@ function compose(summary, seed) {
   }
 
   // Header: medium label upper left, bold ChromaSense wordmark with dot logo upper right.
-  marks.push({ type: 'text', text: 'My colorfingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
-  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 700, fill: INK, anchor: 'end' });
-  const brandStart = 560 - textWidth('ChromaSense', 700, 24);
+  marks.push({ type: 'text', text: 'My color fingerprint', x: 40, y: 52, size: 21, weight: 500, fill: MUTED, anchor: 'start' });
+  marks.push({ type: 'text', text: 'ChromaSense', x: 560, y: 52, size: 24, weight: 600, fill: INK, anchor: 'end' });
+  const brandStart = 560 - textWidth('ChromaSense', 600, 24);
   BRAND_DOTS.forEach((fill, index) => {
     marks.push({ type: 'circle', cx: brandStart - 35 + index * 12, cy: 44, r: 5, fill });
   });
 
   // Always show the likely type, large and centered at the top.
-  marks.push({ type: 'text', text: summary.types?.length ? 'LIKELY TYPE' : 'TEST RESULT', x: 300, y: 88, size: 11, weight: 700, fill: FAINT, anchor: 'middle' });
+  marks.push({ type: 'text', text: summary.types?.length ? 'Likely type' : 'Result', x: 300, y: 84, size: 12, weight: 500, fill: MUTED, anchor: 'middle' });
   const title = fitTitle(summary.title || 'Color fingerprint');
   const lineHeight = title.size * 1.08;
-  const firstBaseline = title.lines.length === 1 ? 138 : 122;
+  const firstBaseline = title.lines.length === 1 ? 136 : 126;
   title.lines.forEach((line, index) => {
-    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 700, fill: INK, anchor: 'middle' });
+    marks.push({ type: 'text', text: line, x: 300, y: firstBaseline + index * lineHeight, size: title.size, weight: 600, fill: INK, anchor: 'middle' });
   });
 
   // Red, green and blue weakness percentages sit in an even three-column row below the circle.
@@ -98,11 +98,11 @@ function compose(summary, seed) {
     const center = 112 + index * 188;
     marks.push({ type: 'circle', cx: center, cy: 638, r: 6.5, fill: cone.color });
     marks.push({ type: 'text', text: cone.label, x: center, y: 665, size: 13, weight: 500, fill: MUTED, anchor: 'middle' });
-    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 700, fill: INK, anchor: 'middle' });
+    marks.push({ type: 'text', text: `${percent}%`, x: center, y: 699, size: 27, weight: 600, fill: INK, anchor: 'middle' });
   });
 
-  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 700, fill: LINK, anchor: 'middle' });
-  marks.push({ type: 'text', text: 'Screening only — not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
+  marks.push({ type: 'text', text: `Test yours at ${SITE}`, x: 300, y: 746, size: 15, weight: 600, fill: LINK, anchor: 'middle' });
+  marks.push({ type: 'text', text: 'Screening only. Not a diagnosis.', x: 300, y: 765, size: 11.5, weight: 400, fill: FAINT, anchor: 'middle' });
   return marks;
 }
 
@@ -181,7 +181,7 @@ export function createFingerprint(session, summary) {
   paint(canvas, marks);
   preview.append(canvas);
 
-  const copy = createElement('p', 'Includes your likely type, red/green/blue weakness, and a link to test. Saved as a crisp PNG or scalable SVG.', 'fingerprint-copy');
+  const copy = createElement('p', 'Your likely type, weakness scores, and a test link in one image.', 'fingerprint-copy');
   const row = createElement('div', '', 'button-row');
   const png = createButton('Save PNG', () => {
     canvas.toBlob((blob) => save(blob, 'chromasense-color-fingerprint.png'), 'image/png');

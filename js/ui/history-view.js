@@ -2,15 +2,14 @@ import { faintness, rescore, summarize } from '../core/analysis.js';
 import { loadRuns } from '../core/storage.js';
 import { createButton, createElement, createIcon } from './dom.js';
 
-const COLORS = ['#be123c', '#047857', '#1d4ed8'];
+const COLORS = ['var(--cone-red)', 'var(--cone-green)', 'var(--cone-blue)'];
 const NAMES = ['Red', 'Green', 'Blue'];
 
 function inlineLoader(label) {
   const wrapper = createElement('span', '', 'history-loading');
-  const dots = createElement('span', '', 'loader-inline');
-  dots.setAttribute('aria-hidden', 'true');
-  dots.append(createElement('i'), createElement('i'), createElement('i'));
-  wrapper.append(dots, createElement('span', label));
+  const spinner = createElement('span', '', 'loader-inline');
+  spinner.setAttribute('aria-hidden', 'true');
+  wrapper.append(spinner, createElement('span', label));
   return wrapper;
 }
 
@@ -24,7 +23,7 @@ function chart(summaries) {
   }).join('');
   const figure = createElement('figure', '', 'history-chart');
   figure.innerHTML = `<svg viewBox="0 0 320 96" role="img" aria-label="Thresholds over time">${lines}</svg>
-    <figcaption>${NAMES.map((name, i) => `<span style="color:${COLORS[i]}">${name}</span>`).join(' ')}. Higher on the chart is better.</figcaption>`;
+    <figcaption>${NAMES.map((name, i) => `<span style="color:${COLORS[i]}">${name}</span>`).join('')}<span>Higher on the chart is better.</span></figcaption>`;
   return figure;
 }
 

@@ -2,6 +2,27 @@
 
 ---
 
+## [ v0.1.1d ]
+
+**⬩ bug fixes**
+
+- fixed fingerprint label spacing svg font quoting and dark chart colors
+
+**⬩ refactor**
+
+- removed unused celebration particles and reveal helper
+
+**⬩ ui**
+
+- removed decorative eyebrows gradients uppercase labels borders and shadows
+- simplified loaders motion tokens and mobile control sizing
+
+**⬩ why**
+
+- reduce ai slop tells and improve visual hierarchy and contrast
+
+---
+
 ## [ v0.1.0 ]
 
 **⬩ whats new**

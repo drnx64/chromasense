@@ -81,7 +81,7 @@ async function waitForTestFonts() {
   try {
     await Promise.race([
       Promise.all([
-        document.fonts.load('700 100px "Google Sans Rounded"'),
+        document.fonts.load('600 100px "Google Sans Rounded"'),
         document.fonts.load('400 16px "Google Sans Rounded"'),
       ]),
       wait(1600),
@@ -140,7 +140,7 @@ async function prepareStart() {
     console.error('Could not prepare the test.', error);
     if (token === startToken) {
       goHome();
-      byId('test-length').textContent = 'Something went wrong while preparing the test. Please try again.';
+      byId('test-length').textContent = 'The first plate could not load. Reload the page and try again.';
     }
   }
 }
@@ -350,7 +350,7 @@ function resumeTest() {
 function scheduleTeaser() {
   const start = () => {
     if (activeScreen !== 'home') return;
-    const fontReady = document.fonts?.load ? document.fonts.load('700 100px "Google Sans Rounded"') : Promise.resolve();
+    const fontReady = document.fonts?.load ? document.fonts.load('600 100px "Google Sans Rounded"') : Promise.resolve();
     Promise.race([fontReady, wait(900)]).catch(() => {}).then(() => {
       requestAnimationFrame(() => { if (activeScreen === 'home') playTeaser(); });
     });

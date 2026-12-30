@@ -23,7 +23,7 @@ export function createTeaser(view, choices, title, text, getDensity) {
     view.show({ dots: generatePlate({ digit, family, level, dotDensity: getDensity() }) });
     const answer = (value) => { hits += value === digit; round += 1; view.leave(play); choices.replaceChildren(); };
     choices.replaceChildren(...[...options].sort().map((value) => createButton(String(value), () => answer(value))),
-      createButton("Can't see it", () => answer(null)));
+      createButton('Can’t see it', () => answer(null)));
   };
   return play;
 }

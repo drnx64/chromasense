@@ -1,21 +1,22 @@
 @font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-medium.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-bold.woff2") format("woff2"); font-weight: 700 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Google Sans Rounded"; src: url("../assets/fonts/gsr-bold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 :root {
   color-scheme: light;
   --font-family: "Google Sans Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-bg: #f7f6f2;
-  --color-surface: #ffffff;
+  --color-surface: #fdfcf9;
   --color-raised: #f1f0ec;
   --color-overlay: #e5e3dd;
-  --color-border: #c8c5bd;
+  --color-border: #96928a;
   --color-border-strong: #84817a;
+  --color-plate: #fbfaf6;
   --color-text: #18181b;
   --color-muted: #5b5a63;
   --color-accent: #047857;
   --color-accent-strong: #065f46;
   --color-accent-soft: #e6f5ef;
-  --color-on-accent: #ffffff;
+  --color-on-accent: #fdfcf9;
   --color-warning: #9a3412;
   --color-warning-soft: #fff3e4;
   --color-warning-border: #f6c99b;
@@ -36,12 +37,11 @@
   --space-4: 32px;
   --space-5: 48px;
   --space-6: 64px;
-  --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 24px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgb(24 24 27 / 0.05), 0 10px 28px -18px rgb(24 24 27 / 0.22);
-  --shadow-md: 0 2px 6px rgb(24 24 27 / 0.05), 0 28px 60px -32px rgb(24 24 27 / 0.38);
+  --shadow-md: 0 24px 56px -28px rgb(24 24 27 / 0.42);
   --touch-size: 48px;
   --max-width: 1120px;
 }
@@ -52,7 +52,7 @@
     --color-surface: #181a20;
     --color-raised: #22252e;
     --color-overlay: #2f333f;
-    --color-border: #454a59;
+    --color-border: #646a7b;
     --color-border-strong: #767c8e;
     --color-text: #f5f4ef;
     --color-muted: #b4b6c2;
@@ -74,7 +74,6 @@
     --brand-pink: #fb7185;
     --brand-green: #34d399;
     --brand-amber: #fbbf24;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 30px -20px rgb(0 0 0 / 0.7);
-    --shadow-md: 0 2px 8px rgb(0 0 0 / 0.35), 0 30px 70px -34px rgb(0 0 0 / 0.85);
+    --shadow-md: 0 28px 64px -28px rgb(0 0 0 / 0.85);
   }
 }

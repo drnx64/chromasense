@@ -25,8 +25,3 @@ export function createButton(label, onClick, className = 'button', iconName = ''
   button.addEventListener('click', onClick);
   return button;
 }
-
-export const reveal = (element, order) => {
-  element.style.setProperty('--order', order);
-  return element;
-};

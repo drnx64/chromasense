@@ -13,7 +13,7 @@ function createDigitMask(digit) {
   canvas.width = canvas.height = MASK_SIZE;
   const context = canvas.getContext('2d', { willReadFrequently: true });
   const fontScale = String(digit).length > 1 ? 0.62 : 0.82;
-  context.font = `700 ${Math.round(MASK_SIZE * fontScale)}px "Google Sans Rounded", system-ui, sans-serif`;
+  context.font = `600 ${Math.round(MASK_SIZE * fontScale)}px "Google Sans Rounded", system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(String(digit), MASK_SIZE / 2, MASK_SIZE / 2 + 4);
