@@ -1,5 +1,7 @@
 # ChromaSense
 
+![ChromaSense banner: a dot-plate test with red dots on gray, color-weakness gauges, and a results card](./assets/chromasense-banner.png)
+
 **See the colors others miss.** ChromaSense is a fast, private color vision game that finds the faintest red, green, and blue differences your eyes can read.
 
 - **Play online:** https://drnx64.github.io/chromasense/
